@@ -81,6 +81,8 @@ separate change by another agent, so they are not touched here.
   Authelia. perch has no login of its own, so step B6 says to settle that first.
 - purr writes a hiss for an app in a node's `APPS` that was never started, and several are not. The first minutes on
   cellar would send real critical pushes; step D3 warns about it. The other agent has been told.
+  - Correction, 2026-12-24, later the same day: no longer so. The owner chose "Quiet until first seen", built in pull
+    request #17. ROLLOUT.md now says such apps show "not started yet", and step D3 has the owner read that list once.
 
 **Verified.** In a cloud container, Python 3.13, not the gate's 3.12 image (no Docker there):
 - `tests/fleet/installKitten.test.sh` and `tests/fleet/rolloutSnippets.test.sh`, as root with the fleet at `31954ba`:
