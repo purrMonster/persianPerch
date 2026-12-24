@@ -43,6 +43,38 @@ changes can be made later without re-deriving the reasoning. How to write entrie
 - [x] M6-prep (2026-10-03): `integration/` + `ROLLOUT.md`, the two M5 decisions, fleet re-pinned to `922164a`, gate green (M6 entry; pull request to open)
 - [x] Owner: review and merge the M6 pull request (M6 entry): PR #7, `4a84a45`, 2026-10-04
 - [ ] Owner: work through `integration/ROLLOUT.md` (rewritten 2026-10-14 for the rebuilt fleet): the deploy and the drills are the owner's
+- [ ] When fastapi is next bumped: check whether it imports `opentelemetry.logs`, then raise or drop the `opentelemetry-api` pin (agent; 2026-12-24 entry)
+
+---
+
+## 2026-12-24 — opentelemetry-api pinned, so a fresh install runs the tests again
+
+**Context.** A fresh `pip install -r requirements-dev.txt` could not collect 12 test modules. The task came from
+the project's setup card, started by the owner. No file here had changed since the last green CI run (2026-10-28).
+
+**Found.** `fastapi==0.142.2` imports `opentelemetry._logs` and asks only for `opentelemetry-api>=1.44.0`. We did
+not pin that package, so pip took the newest. Since 1.46.0 (2026-12-04) importing `opentelemetry._logs` raises a
+`DeprecationWarning`, and `filterwarnings = ["error"]` turns it into an error. The same warning says the module
+will be removed in a future release: an unpinned production image would then fail to start, not only the tests.
+
+**Decided.** Pin `opentelemetry-api==1.45.3` in `requirements.txt`, the last release before the deprecation.
+- A warning filter lost: it would silence the tests and leave the image open to the removal.
+- Bumping fastapi lost: 0.142.2 to 0.168.4 is a much larger change than this fix needs.
+- The pin is in `requirements.txt`, not `requirements-dev.txt`, because perch itself imports the package.
+- No new test: the 12 modules that import fastapi are the test; they fail without the pin.
+
+**Done.** One pin and its comment in `requirements.txt`. `filterwarnings` and the fleet pin (`97f56ce`) unchanged.
+The published 0.1.0 image is not rebuilt and is not affected.
+
+**Verified** (cloud workspace, Python 3.12.3, a new venv each time).
+- Before: `opentelemetry-api` 1.46.2, `12 errors during collection`.
+- After: 1.45.3, `pip check` clean, `ruff check .` "All checks passed!", every `tests/test_*.py` file at fleet
+  `97f56ce`, in three parallel runs: 193 + 230 + 296 = 719 passed. kitten's unittest: 45 run, OK, 3 skipped.
+
+**Not done / next.**
+- [ ] Owner: review and merge the pull request (merge commit)
+
+— Claude (Claude Code, cloud session, claude-opus-5-6), for the owner
 
 ---
 
