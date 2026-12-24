@@ -79,8 +79,8 @@ don't change.
   scrolls sideways. The full Playwright checks in `tests/ui` were not run.
 
 **Not done / next.**
-- [ ] `integration/ROLLOUT.md` still warns of a hiss per never-started app ("The decisions" and step D3): its own
-  thread corrects it
+- [x] `integration/ROLLOUT.md` warned of a hiss per never-started app ("The decisions" and step D3): corrected in #16,
+  commit `2bba2fb`, merged into this branch
 
 — Claude (Claude Code, cloud session, claude-opus-5-6), for the owner
 
