@@ -74,9 +74,9 @@ Ntfy needs **no file change** (plan C14): perch's user goes into the node-local 
   **The cost:** while whiskers is down, perch cannot see leak or smoke sensors, so
   **Home Assistant's own alerts (its notifications to your phone) must cover leak and smoke.** Check that they do
   (step J, "Home Assistant's own leak alert") before you rely on perch for them.
-- **An app that was never started counts as missing.** perch expects every app in a node's `node.conf`, optional ones
-  too, and calls one with no container a hiss. Several aren't up yet (voice, and grinder's optional apps), so expect
-  **real critical pushes in the first minutes**. Start perch when you are at the phone, and acknowledge them.
+- **An app that was never started is quiet** (you decided 2026-12-24, in the release step B0 asks for). It shows "not
+  started yet" and pushes nothing until perch has seen it run once; a first start that fails is quiet too. **The cost:**
+  an app that was already broken before perch's first look reads the same, so step D3 has you read that list once.
 
 ---
 
@@ -347,7 +347,7 @@ Traefik requests a certificate for `perch.${DOMAIN}` (Cloudflare DNS-01): `./com
 Work through the app's own checklist: `stacks/fleet-management/persian-perch/README.md` ("Is it working?").
 
 *Check:* `https://perch.${DOMAIN}` asks for Authelia, then shows the overview, and `/tree` lists the five nodes with their apps (an empty tree means the old release: B0). If the page opens **without** a login, run `./compose.sh persian-perch down` and go back to B6.
-Nodes show their state from Komodo; mochaPot is `unknown` until it is in Komodo, and kittens are still "not reporting" (that is step F). Apps that were never started show as a hiss ("The decisions").
+Nodes show their state from Komodo; mochaPot is `unknown` until it is in Komodo, and kittens are still "not reporting" (that is step F). On each node's page, read the "not started yet" apps once: any that should be running was already broken before perch's first look, and perch won't push about it ("The decisions").
 **If every node is `unknown`** and the trail has a row saying purr could not read Komodo's answer, that is the `ListServers {}` / `ServerState` spelling (drill J1). It was checked against Komodo 2.3.3's source on 2026-10-14, never against a running Core, and the fleet now runs 2.3.4: tell the agent; a one-line fix.
 
 ### D4. sieve (Gatus) and percolator (Homepage)
