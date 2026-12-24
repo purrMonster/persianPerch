@@ -1,4 +1,6 @@
 # install-kitten.ps1 - install persianPerch's kitten on roastery as a Scheduled Task (05 plan A5).
+# SET ASIDE 2026-12-24: roastery left the fleet in the 2026-11 rebuild, so nothing runs this today. The fleet folder it
+# reads, stacks\roastery, is now under deprecated\. Kept in case roastery comes back: integration\ROLLOUT.md, step G.
 # ASCII-only on purpose (PowerShell 5, test S8). Run from an elevated PowerShell (Run as administrator):
 #
 #   .\install-kitten.ps1 -FleetRoot C:\path\to\purrbrews-containers              install (or update) and start

@@ -90,18 +90,21 @@ Step 'kitten: real inotifywait (3.13 + inotify-tools)' {
     docker run --rm --label $label -v "${root}:/src" -w /src -e PYTHONDONTWRITEBYTECODE=1 -e KITTEN_REQUIRE_INOTIFY=1 persian-perch-kitten:inotify python -m unittest discover -s tests/kitten -p "test_pounce.py"
 }
 
-# A scratch copy of the pinned fleet repo for the ROLLOUT.md snippet test below (.cache\fleet-scratch is ours).
+# A scratch copy of the fleet repo for the ROLLOUT.md snippet test below, at the commit ROLLOUT.md says it was
+# checked against (.cache\fleet-scratch is ours).
 # Until 2026-10-14 this step also ran the fleet's own tests with integration/ applied; the fleet side is merged
 # in purrbrews-containers now and tested there (runbook 2026-10-14).
-Step 'fleet: scratch copy of the pinned repo' {
+Step 'fleet: scratch copy at the commit ROLLOUT.md names' {
     $scratch = Join-Path $root '.cache\fleet-scratch'
     if (Test-Path $scratch) { Remove-Item -Recurse -Force $scratch }
     git clone --quiet --config core.autocrlf=false $fleetDir $scratch
-    git -C $scratch -c advice.detachedHead=false checkout --quiet $fleetCommit
+    $rolloutText = Get-Content -Raw (Join-Path $root 'integration\ROLLOUT.md')
+    if ($rolloutText -notmatch 'at fleet commit `([0-9a-f]{40})`') { Write-Host 'ROLLOUT.md names no fleet commit'; $global:LASTEXITCODE = 1; return }
+    git -C $scratch -c advice.detachedHead=false checkout --quiet $Matches[1]
 }
 
 # M6: the Linux installer for kitten, and the one ROLLOUT.md block that edits a secrets file (A3), run for real as root in the fleet
-# image (Debian, Python 3.13) with a fake systemctl, apt-get, sudo and docker. The second needs the scratch copy of the pinned fleet repo.
+# image (Debian, Python 3.13) with a fake systemctl, apt-get, sudo and docker. The second needs the scratch copy of the fleet repo.
 Step 'rollout: install-kitten.sh and the ntfy block, in a Debian container' {
     docker build --quiet --label $label -f tests/fleet/Dockerfile -t persian-perch-fleet:test tests/fleet | Out-Null
     docker run --rm -u 0 --label $label -v "${root}:/src:ro" -v "${root}\integration:/integration:ro" persian-perch-fleet:test bash /src/tests/fleet/installKitten.test.sh

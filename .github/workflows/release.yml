@@ -86,7 +86,7 @@ jobs:
           {
             echo "### ${GITHUB_REF_NAME} published"
             echo
-            echo "For \`stacks/cellar/persian-perch/docker-compose.yml\` in purrbrews-containers:"
+            echo "For \`stacks/fleet-management/persian-perch/docker-compose.yml\` in purrbrews-containers:"
             echo
             echo '```yaml'
             echo "    ${line}"

@@ -1,4 +1,6 @@
 # run-kitten.ps1 - what the Scheduled Task runs on roastery: read kitten's settings, then run kitten.
+# SET ASIDE 2026-12-24: roastery left the fleet in the 2026-11 rebuild, so nothing runs this today. The fleet folder it
+# reads, stacks\roastery, is now under deprecated\. Kept in case roastery comes back: integration\ROLLOUT.md, step G.
 # ASCII-only on purpose (PowerShell 5, test S8). Installed by install-kitten.ps1; not run by hand.
 #
 # The settings come from roastery's own .env.local (stacks\roastery\.env.local in the fleet clone), the file
