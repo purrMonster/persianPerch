@@ -1,6 +1,6 @@
-"""perch's app folder as it is in the pinned fleet repo (``stacks/fleet-management/persian-perch/``,
-merged there from integration/ in October 2026), checked against persianPerch's own settings (secrets.env,
-perch/settings.py, kitten), and ROLLOUT.md against the fleet commit it names. Until 2026-10-14 these tests read integration/'s copy
+"""perch's app folder as it is in the pinned fleet repo (``stacks/fleet-management/persian-perch/``, merged there
+from integration/ in October 2026), checked against persianPerch's own settings (secrets.env, perch/settings.py,
+kitten), and ROLLOUT.md against the fleet commit it names. Until 2026-10-14 these tests read integration/'s copy
 and patches; reading the fleet's own files instead means a change on either side that breaks the other fails here.
 Nothing here touches a node or the network. The install scripts are separate steps of scripts/test.ps1."""
 
