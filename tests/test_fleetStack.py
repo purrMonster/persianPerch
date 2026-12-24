@@ -1,8 +1,8 @@
 """perch's app folder as it is in the pinned fleet repo (``stacks/cellar/persian-perch/``, merged there from
 integration/ in October 2026), checked against persianPerch's own settings (secrets.env, perch/settings.py,
-kitten) and against ROLLOUT.md. Until 2026-10-14 these tests read integration/'s copy and patches; reading the
-fleet's own files instead means a change on either side that breaks the other fails here. Nothing here touches a
-node or the network. The install scripts are separate steps of scripts/test.ps1."""
+kitten), and ROLLOUT.md against the fleet commit it names. Until 2026-10-14 these tests read integration/'s copy
+and patches; reading the fleet's own files instead means a change on either side that breaks the other fails here.
+Nothing here touches a node or the network. The install scripts are separate steps of scripts/test.ps1."""
 
 import importlib.util
 import os
@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 import yaml
-from conftest import FLEET_COMMIT, ROOT
+from conftest import ROOT, git
 
 from kitten.pounce import ROASTERY, defaultWatches
 from perch.senses.whiskers import parseConfig
@@ -22,6 +22,9 @@ FLEET = Path(os.environ.get("PERCH_TEST_FLEET_REPO", ROOT / ".cache" / "purrbrew
 APP = FLEET / "stacks" / "cellar" / "persian-perch"
 COMPOSE = APP / "docker-compose.yml"
 ROLLOUT = (INTEG / "ROLLOUT.md").read_text(encoding="utf-8")
+# The fleet commit the guide says it was checked against. The guide's paths are read there, not at the test pin, so
+# the guide and the pin can move in separate changes.
+ROLLOUT_COMMIT = re.search(r"at fleet commit `([0-9a-f]{40})`", ROLLOUT).group(1)
 NODE_FOLDERS = ["sieve", "percolator", "cellar", "mochaPot", "grinder"]
 
 
@@ -150,8 +153,8 @@ def test_nothing_in_integration_holds_a_secret_a_real_domain_or_a_lan_address():
         text = path.read_text(encoding="utf-8", errors="ignore")
         for name, rx in patterns.items():
             for m in rx.finditer(text):
-                if name == "long hex" and (m.group(0) == FLEET_COMMIT or set(m.group(0)) == {"0"}):
-                    continue  # the fleet commit ROLLOUT.md was written against; the patch's digest placeholder
+                if name == "long hex" and m.group(0) == ROLLOUT_COMMIT:
+                    continue  # the fleet commit ROLLOUT.md was checked against
                 pytest.fail(f"{path.relative_to(ROOT)} has a {name}: {m.group(0)[:40]}")
 
 
@@ -315,14 +318,21 @@ def test_the_installer_reports_the_pounce_paths_kitten_really_watches():
             folder = watch.target  # refs are watched through their folder
             assert folder in installer or folder.startswith("/opt/purrbrews/.git"), f"{node}: {folder}"
     assert "/opt/purrbrews/.git/refs/heads" in installer and "/srv/dumps" in installer
-    assert "/srv/data/paperless/consume" in installer
+    assert '"$NODE" != grinder ]] || paths+=(/srv/data/paperless/consume)' in installer  # Paperless is on grinder
+
+
+def test_the_installer_reads_the_nodes_settings_where_the_fleet_keeps_them(fleetRepo):
+    installer = (INTEG / "kitten" / "install-kitten.sh").read_text()
+    assert 'ENV_LOCAL="/opt/purrbrews/nodes/$NODE/.env.local"' in installer
+    nodes = re.search(r'^NODES="([^"]+)"$', installer, re.M).group(1).split()
+    assert {f"nodes/{n}/local.env.example" for n in nodes} <= rolloutFleetFiles(fleetRepo)
 
 
 def test_rollout_names_every_pounce_path_and_says_which_are_not_listable_by_default():
     for node in NODE_FOLDERS:
         for watch in defaultWatches(node, windows=False):
             assert watch.path.split("/.git")[0] in ROLLOUT, watch.path
-    assert ROASTERY[0].path in ROLLOUT
+    assert ROASTERY[0].path in ROLLOUT  # set aside, still explained
     assert "NOT LISTABLE" in ROLLOUT or "not listable" in ROLLOUT
     assert "only the top level" in ROLLOUT  # cellar's /srv/dumps
 
@@ -337,23 +347,41 @@ def test_rollout_mentions_every_credential_in_secrets_env():
     assert "PERCH_KITTEN_TOKEN_SIEVE" in ROLLOUT and all(f"_{n.upper()}" in ROLLOUT for n in NODES)
 
 
+def rolloutFleetFiles(fleetRepo: Path) -> set[str]:
+    """Every file and folder of the fleet repo at the commit ROLLOUT.md names."""
+    files = git(fleetRepo, "ls-tree", "-r", "--name-only", ROLLOUT_COMMIT).splitlines()
+    return set(files) | {str(parent) for f in files for parent in Path(f).parents}
+
+
 def test_rollout_only_names_files_that_exist(fleetRepo):
-    """A path in the document is in integration/ or in the pinned fleet repo, or is made on a node."""
-    rx = r"`((?:integration/)?(?:kitten|roastery|groom|stacks|scripts|docs)/[A-Za-z0-9_./@-]+)`"
-    for rel in sorted(set(re.findall(rx, ROLLOUT))):
-        if "<" in rel or "*" in rel:
-            continue
-        inIntegration = (ROOT / rel).exists() or (INTEG / rel).exists()
-        inFleet = (fleetRepo / rel).exists()
-        nodeLocal = rel.endswith(".env.local")  # made on the node by setup-secrets, never in a repo
-        assert inIntegration or inFleet or nodeLocal, f"ROLLOUT.md names {rel}, which exists nowhere"
+    """Every repo path in the document, in its commands too, is in the fleet repo at the commit the document names or
+    in this repo, or is a settings file a node makes in a folder that exists."""
+    fleet = rolloutFleetFiles(fleetRepo)
+    tops = "nodes|stacks|scripts|docs|deprecated|integration|kitten|groom|roastery"
+    rx = r"(?<![\w./\\-])(?:/opt/purrbrews/|(?:\.\./)+)?((?:" + tops + r")/[\w./@<>-]*\w>?)"
+    found = set(re.findall(rx, ROLLOUT))
+    assert len(found) > 20  # the pattern still finds the paths
+    for named in sorted(found):
+        for rel in {named.replace("<node>", n) for n in NODE_FOLDERS}:
+            if "<" in rel:
+                continue  # `stacks/<group>/<app>`: the shape, not a path
+            inFleet = rel in fleet or (rel.endswith(".env.local") and str(Path(rel).parent) in fleet)
+            here = (ROOT / rel).exists() or (INTEG / rel).exists()
+            assert inFleet or here, f"ROLLOUT.md names {named}, which exists nowhere"
+    assert not re.search(r"stacks[/\\](?:sieve|percolator|cellar|mochaPot|grinder)\b", ROLLOUT)  # the old layout
     for rel in ("scripts/buildKitten.ps1", "integration/groom/README.md", "secrets.env"):
         assert (ROOT / rel).is_file()
-    assert (fleetRepo / "scripts" / "fleet.py").is_file()
-    assert (fleetRepo / "stacks" / "_lib" / "groom-record.py").is_file()
     for needle in ("install-kitten.sh", "install-kitten.ps1", "run-kitten.ps1", "buildKitten.ps1", "fleet.py deploy"):
         assert needle in ROLLOUT
-    assert "apply.sh --check" not in ROLLOUT and "patches/" not in ROLLOUT  # the application step is gone
+
+
+def test_rollout_only_runs_wrappers_and_apps_the_fleet_has(fleetRepo):
+    fleet = rolloutFleetFiles(fleetRepo)
+    for script in set(re.findall(r"(?<![\w.])\./([\w-]+\.sh)", ROLLOUT)) - {"install-kitten.sh"}:
+        assert all(f"nodes/{n}/{script}" in fleet for n in NODE_FOLDERS), script
+    apps = {f.split("/")[2] for f in fleet if re.fullmatch(r"stacks/[^/]+/[^/]+/docker-compose\.yml", f)}
+    used = set(re.findall(r"\./compose\.sh ([a-z][\w-]*)", ROLLOUT))
+    assert {"persian-perch", "gatus", "ntfy", "pihole"} <= used <= apps
 
 
 def test_rollout_names_every_drop_in_and_the_glare_account_the_fleet_uses():
@@ -379,7 +407,7 @@ def test_rollout_drills_cover_every_milestone_and_what_the_entries_left():
         "ListServers", "ServerState", "network_cloudflare-tunnel", "host_id",
         "**M0:**", "**M1:", "**M2:", "**M3:", "**M4:**", "**M5:**", "**M6:**",
         "leak-sensor", "Acknowledge", "/trail/stream", "text/event-stream", "non-admin", "kitten user", "tailnet",
-        "60 seconds", "5 seconds", "no false hiss", "01:25", "ntfy.sh",
+        "60 seconds", "5 seconds", "no false hiss", "01:30", "ntfy.sh",
     ]  # fmt: skip
     for needle in needles:
         assert needle in ROLLOUT, f"the drill list lacks {needle!r}"
@@ -388,5 +416,4 @@ def test_rollout_drills_cover_every_milestone_and_what_the_entries_left():
 def test_the_steps_run_in_the_order_the_document_promises():
     order = [ROLLOUT.index(f"\n## {s}. ") for s in "ABCDEFGHIJK"]
     assert order == sorted(order)
-    assert ROLLOUT.rindex("## K. ") > ROLLOUT.index("## J. ")  # the sleep setting goes back last
-
+    assert "\n## G. Set aside: " in ROLLOUT and "\n## K. Set aside: " in ROLLOUT  # roastery left the fleet, 2026-11

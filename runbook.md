@@ -14,7 +14,7 @@ changes can be made later without re-deriving the reasoning. How to write entrie
 - [x] Repo: public GitHub `purrMonster/persianPerch`, secret scanning and push protection on (owner); the agent pushes after each green milestone, then stops for the owner's go-ahead (05 plan A2, 2026-09-30 entry)
 - [x] Build-plan questions Q1–Q16 answered by the owner in chat (05 plan §1, 2026-09-30)
 - [x] The build (Cowork): pre-flight incl. A3 and the baseline commit `4c02312` (05 plan A1) (2026-09-30, M0 entry)
-- [ ] Restore roastery's sleep setting after M6-prep (owner; 05 plan A4). roastery was formatted on 2026-10-07 and set up again from `C:\purrbrews-deploy`: check what its sleep setting is now before the rollout's step K
+- [ ] Restore roastery's sleep setting after M6-prep (owner; 05 plan A4). roastery was formatted on 2026-10-07 and set up again from `C:\purrbrews-deploy`: check what its sleep setting is now before the rollout's step K. Set aside with the rollout's step K, 2026-12-24: roastery is out of the fleet and nothing wakes it (2026-12-24 entry)
 - [x] M0 Litter: scaffolding, scentTrail, catTree, windowsill skeleton (2026-09-30, gate green on roastery, M0 entry)
 - [x] Owner's go-ahead for M1 (05 plan A2): given in chat 2026-10-01, after approving the design rework's screenshots and mockups
 - [x] CI: `ci/github-actions-ci.yml` is ready but inactive; move it to `.github/workflows/ci.yml` if you want GitHub Actions on the public repo (owner; M0 entry). **Owner said yes, 2026-10-14**: moved in the release pull request (#11); its first run on GitHub, `38599495057`, passed all five jobs (2026-10-14 release entry)
@@ -42,7 +42,59 @@ changes can be made later without re-deriving the reasoning. How to write entrie
 - [ ] M6: `inotify-tools`, `git` and the `kitten` user's read access on the nodes; the Traefik router must not buffer `/trail/stream`; `PERCH_WHISKERS_*` and the entity list on cellar; drill the non-admin Home Assistant user (M5 entry)
 - [x] M6-prep (2026-10-03): `integration/` + `ROLLOUT.md`, the two M5 decisions, fleet re-pinned to `922164a`, gate green (M6 entry; pull request to open)
 - [x] Owner: review and merge the M6 pull request (M6 entry): PR #7, `4a84a45`, 2026-10-04
-- [ ] Owner: work through `integration/ROLLOUT.md` (rewritten 2026-10-14 for the rebuilt fleet): the deploy and the drills are the owner's
+- [ ] Owner: work through `integration/ROLLOUT.md` (rewritten 2026-10-14 for the rebuilt fleet): the deploy and the drills are the owner's. Brought up to date 2026-12-24 for the new fleet layout; it needs a new perch release first, step B0 (2026-12-24 entry)
+
+---
+
+## 2026-12-24 — ROLLOUT.md brought up to date with the rebuilt fleet's folders
+
+**Context.** The owner started this from a setup card: bring the rollout guide and the files it relies on up to date
+with `purrbrews-containers` at its current `main`. Since fleet commit `b6b923a` a machine is `nodes/<node>/` and an
+app is `stacks/<group>/<app>/`; the guide still said `stacks/<node>/...`. perch's own code and the test pin are a
+separate change by another agent, so they are not touched here.
+
+**Decided.**
+- **The guide names its own fleet commit** (`31954ba`), and its tests read that commit with git instead of the test
+  pin. Why: the guide and the pin move in separate pull requests, and either can merge first. The other choice, moving
+  the pin here, would have broken perch's tests until its code reads the new layout.
+- **perch is started alone on cellar** (`./compose.sh persian-perch up -d`), not with a whole `fleet.py deploy cellar`.
+  Why: the whole deploy starts cellar's voice apps before perch, and `voice-satellite/prepare.sh` refuses until that
+  node's audio is set up.
+- **roastery's steps (G, K, the wake drop-in) are marked "set aside", not deleted.** It is out of the fleet (fleet
+  `docs/hardware.md`), but the files still work if it comes back.
+
+**Done.**
+- `integration/ROLLOUT.md`: every path and command moved to the new layout; a table of what the fleet's runbook says is
+  already done; a new step **B0**, the perch release that reads the new folders, as a prerequisite; five backup drop-ins
+  on cellar instead of six; apps where they run now (Home Assistant on cellar, speedtest-tracker on sieve, Paperless
+  on grinder).
+- `integration/kitten/install-kitten.sh`: reads `/opt/purrbrews/nodes/<node>/.env.local` (the old path would have
+  stopped it on every node), and checks Paperless's folder on grinder, not percolator.
+- `integration/README.md`, `integration/groom/`, `integration/roastery/`: the same paths, and the set-aside notes.
+- `.github/workflows/release.yml`: the release summary names perch's compose file where it is now.
+- Tests: the guide's paths, inside commands too, must exist at the commit it names; the old layout, or a wrapper or app
+  the fleet doesn't have, fails. Both shell tests and `scripts/test.ps1` use the new layout.
+
+**Found, for the owner to know before the deploy.**
+- The fleet has an open bug (its runbook, 2026-11-24): cellar's Traefik seemed to let Komodo through without
+  Authelia. perch has no login of its own, so step B6 says to settle that first.
+- purr writes a hiss for an app in a node's `APPS` that was never started, and several are not. The first minutes on
+  cellar would send real critical pushes; step D3 warns about it. The other agent has been told.
+
+**Verified.** In a cloud container, Python 3.13, not the gate's 3.12 image (no Docker there):
+- `tests/fleet/installKitten.test.sh` and `tests/fleet/rolloutSnippets.test.sh`, as root with the fleet at `31954ba`:
+  "all checks ok", both.
+- pytest, file by file: every file passes (the slow database-size gate in `test_vitals.py` alone took two minutes).
+- `python -m unittest discover -s tests/kitten`: 45 run, OK, 3 skipped (no `inotify-tools`). `ruff check .`: clean.
+- pytest needed `-W "ignore:The opentelemetry"`: on a fresh install a deprecation warning from a dependency stops
+  12 test files from loading. That was so before this change, and is being fixed separately.
+
+**Not done / next.**
+- [ ] `scripts/test.ps1`'s changed step (the scratch copy at the guide's commit) has not run: no PowerShell or Docker here
+- [ ] Owner: merge this and the pull request that teaches perch the new layout, then tag the next release (step B0)
+- [ ] Owner: the rollout, from ROLLOUT.md step A; no node was checked or touched for this entry
+
+— Claude (Claude Code, cloud session, claude-opus-5-6), for the owner
 
 ---
 

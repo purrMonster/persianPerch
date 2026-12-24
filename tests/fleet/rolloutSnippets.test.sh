@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the one ROLLOUT.md block that edits a secrets file (A3: perch's ntfy user), taken from the document itself, against a copy of
-# the pinned fleet repo's real _lib helpers and sieve folder, with a fake sudo and a fake docker (the hash is made up). It checks that
+# the fleet repo (at the commit ROLLOUT.md names): its real _lib helpers and ntfy folder, with a fake sudo and a fake docker (the hash is made up). It checks that
 # the three lists get perch appended without losing what was there, that the file stays mode 600, that the hash survives the fleet's
 # quoting, that nothing secret is printed, and that a second run refuses. Runs as root in tests/fleet's image; started by scripts/test.ps1.
 set -Eeuo pipefail
@@ -26,7 +26,7 @@ EOF
 chmod +x "$WORK/bin/sudo" "$WORK/bin/docker"
 export PATH="$WORK/bin:$PATH"
 
-F=/opt/purrbrews/stacks/sieve/ntfy/secrets.env.local
+F=/opt/purrbrews/stacks/monitoring/ntfy/secrets.env.local
 mkdir -p "$(dirname "$F")"
 printf "NTFY_EXTRA_USERS='barista2:\$2a\$10\$xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx:user'\nNTFY_EXTRA_ACCESS=barista2:other:ro\nNTFY_EXTRA_TOKENS=\n" > "$F"
 chmod 600 "$F"

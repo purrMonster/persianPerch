@@ -27,8 +27,8 @@ export FAKE_LOG="$WORK/calls.log"; : > "$FAKE_LOG"
 export PATH="$FAKE:$PATH"
 
 # A node: its .env.local with a fake domain, the kitten.pyz built from this repo, an /etc/purrbrews and one pounce folder.
-mkdir -p /opt/purrbrews/stacks/sieve /etc/purrbrews /srv/data/paperless/consume
-printf 'DOMAIN=test.example.home.arpa\nOTHER=1\n' > /opt/purrbrews/stacks/sieve/.env.local
+mkdir -p /opt/purrbrews/nodes/sieve /etc/purrbrews /srv/data/paperless/consume
+printf 'DOMAIN=test.example.home.arpa\nOTHER=1\n' > /opt/purrbrews/nodes/sieve/.env.local
 INTEGRATION="${INTEGRATION:-/integration}"
 PYZ="$WORK/kitten.pyz"
 ( cd /src && python3 -m kitten.build "$PYZ" >/dev/null )

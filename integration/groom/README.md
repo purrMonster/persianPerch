@@ -2,7 +2,7 @@
 
 > Status: **prepared in M2; the recorder is in the fleet repo** as `stacks/_lib/groom-record.py`
 > (merged in October 2026, fixed there on 2026-10-12). The drop-ins below are node-local and not
-> installed anywhere yet. persianPerch's tests run the fleet's recorder and check these files
+> installed anywhere yet (checked against fleet commit `31954ba`, 2026-12-24). persianPerch's tests run the fleet's recorder and check these files
 > against the pinned fleet repo (`tests/test_integrationGroom.py`), including the whole chain
 > recorder → kitten → perch.
 
@@ -16,12 +16,15 @@ and the last 40 log lines from the journal, and writes one file per run.
 | Here | Lands in `purrbrews-containers` as | Then |
 |---|---|---|
 | (the recorder) | already `stacks/_lib/groom-record.py` in the fleet repo | arrives with each node's reviewed deploy |
-| `units/purrbrews-backup@.service.d/groom.conf` | installed beside the template unit: `/etc/systemd/system/purrbrews-backup@.service.d/groom.conf` on **every backup node** (sieve, percolator, cellar, mochaPot, grinder) | `sudo systemctl daemon-reload` |
-| `units/<service>.d/groom.conf` for `purrbrews-wake-roastery`, `purrbrews-backup-store`, `drive-sync`, `purrbrews-backup-check`, `restic-prune`, `purrbrews-backup-verify` | `/etc/systemd/system/<service>.d/groom.conf` on **cellar only** | `sudo systemctl daemon-reload` |
+| `units/purrbrews-backup@.service.d/groom.conf` | installed beside the template unit: `/etc/systemd/system/purrbrews-backup@.service.d/groom.conf` on **every node whose backups run** (sieve, percolator, cellar, grinder; mochaPot once it is set up) | `sudo systemctl daemon-reload` |
+| `units/<service>.d/groom.conf` for `purrbrews-backup-store`, `drive-sync`, `purrbrews-backup-check`, `restic-prune`, `purrbrews-backup-verify` | `/etc/systemd/system/<service>.d/groom.conf` on **cellar only** | `sudo systemctl daemon-reload` |
 
-The fleet installs its units by hand, as the header of `purrbrews-backup@.service` says
-(`sudo cp ... /etc/systemd/system/`, then `daemon-reload`); the drop-ins are installed the same
-way. `ROLLOUT.md` step E carries the exact commands per node.
+`units/purrbrews-wake-roastery.service.d/` is **set aside**: roastery left the fleet in November 2026, the
+repository is on cellar, and the unit it belongs to no longer exists. The file is kept, not installed.
+
+The fleet installs its units with `sudo ./backup.sh install` on each node, or by hand as the header of `purrbrews-backup@.service` says
+(`sudo cp ... /etc/systemd/system/`, then `daemon-reload`); the drop-ins are installed by
+hand, and `backup.sh install` leaves them alone. `ROLLOUT.md` step E carries the exact commands per node.
 
 ## The record
 
