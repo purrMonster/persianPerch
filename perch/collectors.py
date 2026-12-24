@@ -239,6 +239,7 @@ def _outsideSenses(settings: Settings, trail: ScentTrail, tree: CatTree, clock: 
                     trail,
                     clock=clock,
                     every=settings.glareEvery,
+                    tree=tree,
                 )
             )
         except ValueError as exc:

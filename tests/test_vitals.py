@@ -115,7 +115,7 @@ def test_GATE_the_database_stays_under_20_MB_at_400_days_of_6_nodes(tmp_path):
     path = tmp_path / "big.db"
     trail = ScentTrail(path)
     v = Vitals(trail, lambda: END)
-    nodes = ("sieve", "percolator", "cellar", "mochaPot", "grinder", "roastery")
+    nodes = ("sieve", "percolator", "cellar", "mochaPot", "grinder", "spare")
     # Steady state needs a 5-minute row for each of the last 7 days and an hourly row for each of 400
     # days: one sample an hour before that gives an hourly row per hour, 5-minute samples after it.
     begin = END - timedelta(days=400)

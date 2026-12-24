@@ -1,6 +1,8 @@
 """catTree: the fleet, in the shape of the purrbrews-containers repo.
 
-fleet -> node -> app, plus the docs, built from the repo checkout (design plan 3.1).
+fleet -> node -> app, plus the docs, built from the repo checkout (design plan 3.1). The layout is the
+fleet's since its commit b6b923a (2026-11-16): one folder per app, ``stacks/<group>/<app>``, whichever node
+runs it, and one per node, ``nodes/<node>``, whose ``node.conf`` lists its APPS and its host-side TOOLS.
 
 Security (design plan 7, test S1):
 - the file list comes only from ``git ls-files``: untracked files (every
@@ -24,6 +26,8 @@ DENY_PATTERNS: tuple[str, ...] = ("*.env.local", "secrets.env.local", "*.key", "
 READ_LIMIT = 256 * 1024
 
 _APPS = re.compile(r"^\s*APPS=\((?P<apps>[^)]*)\)", re.MULTILINE)
+_TOOLS = re.compile(r"^\s*TOOLS=\((?P<tools>[^)]*)\)", re.MULTILINE)
+_HUB = re.compile(r"^\s*BACKUP_HUB=true\b", re.MULTILINE)
 _IMAGE = re.compile(r"^\s*image:\s*[\"']?(?P<image>[^\s\"'#]+)", re.MULTILINE)
 # A literal container_name only: a ${VARIABLE} can't be known without rendering the file.
 _CONTAINER = re.compile(
@@ -64,7 +68,8 @@ def trackedFiles(repoDir: Path) -> list[str]:
 class App:
     node: str
     name: str
-    inApps: bool
+    inApps: bool  # False: a host-side tool (node.conf's TOOLS), not a container
+    path: str  # its folder, stacks/<group>/<app>; "" when node.conf names an app the repo has no folder for
     files: list[str] = field(default_factory=list)
     summary: str = ""
     images: list[str] = field(default_factory=list)
@@ -76,18 +81,15 @@ class App:
     def id(self) -> str:
         return f"app:{self.node}/{self.name}"
 
-    @property
-    def path(self) -> str:
-        return f"stacks/{self.node}/{self.name}"
-
 
 @dataclass
 class Node:
     name: str
     role: str = ""
     ip: str = ""
+    backupHub: bool = False  # node.conf's BACKUP_HUB=true: the store, Drive, prune and check timers run here
     apps: list[App] = field(default_factory=list)
-    extras: list[App] = field(default_factory=list)
+    extras: list[App] = field(default_factory=list)  # TOOLS: folders with settings, no containers
     files: list[str] = field(default_factory=list)
 
     @property
@@ -96,7 +98,7 @@ class Node:
 
     @property
     def path(self) -> str:
-        return f"stacks/{self.name}"
+        return f"nodes/{self.name}"
 
     def app(self, name: str) -> "App | None":
         for app in self.apps + self.extras:
@@ -177,31 +179,35 @@ class CatTree:
             ips[match["node"]] = match["ip"]
             order.append(match["node"])
 
-        byNode: dict[str, list[str]] = {}
+        nodeFiles: dict[str, list[str]] = {}
+        appFiles: dict[str, list[str]] = {}  # stacks/<group>/<app> -> its files
         for path in files:
             parts = path.split("/")
-            if len(parts) >= 3 and parts[0] == "stacks":
-                byNode.setdefault(parts[1], []).append("/".join(parts[2:]))
+            if len(parts) >= 3 and parts[0] == "nodes":
+                nodeFiles.setdefault(parts[1], []).append("/".join(parts[2:]))
+            elif len(parts) >= 4 and parts[0] == "stacks" and parts[1] != "_lib":
+                appFiles.setdefault("/".join(parts[:3]), []).append("/".join(parts[3:]))
+        folders: dict[str, str] = {}  # app name -> its folder; names are unique across groups (the fleet's rule)
+        for folder in sorted(appFiles):
+            folders.setdefault(folder.rpartition("/")[2], folder)
 
         nodes: list[Node] = []
-        for name, nodeFiles in byNode.items():
-            if "node.conf" not in nodeFiles:
+        for name, found in nodeFiles.items():
+            if "node.conf" not in found:
                 continue
-            conf = text(f"stacks/{name}/node.conf")
+            conf = text(f"nodes/{name}/node.conf")
             node = Node(name=name, role=_role(conf, name), ip=ips.get(name.upper(), ""))
-            node.files = sorted(f for f in nodeFiles if "/" not in f)
-            appsLine = _APPS.search(conf)
-            listed = appsLine["apps"].split() if appsLine else []
-            dirs: dict[str, list[str]] = {}
-            for f in nodeFiles:
-                if "/" in f:
-                    top, rest = f.split("/", 1)
-                    dirs.setdefault(top, []).append(rest)
-            for appName in listed:
-                node.apps.append(self._app(name, appName, True, dirs.get(appName, []), text))
-            for appName in sorted(set(dirs) - set(listed), key=str.lower):
-                node.extras.append(self._app(name, appName, False, dirs[appName], text))
+            node.backupHub = bool(_HUB.search(conf))
+            node.files = sorted(found)
+            for listed, inApps, into in ((_APPS, True, node.apps), (_TOOLS, False, node.extras)):
+                line = listed.search(conf)
+                for appName in line[1].split() if line else []:
+                    app = App(node=name, name=appName, inApps=inApps, path=folders.get(appName, ""))
+                    self._fill(app, appFiles.get(app.path, []), text)
+                    into.append(app)
             nodes.append(node)
+        if not nodes:  # an empty fleet would look calm; say that the repo isn't in the shape perch reads
+            raise CatTreeError("no nodes/<node>/node.conf in the checkout: is it at a commit before 2026-11-16?")
 
         rank = {n: i for i, n in enumerate(order)}
         nodes.sort(key=lambda n: (rank.get(n.name.upper(), len(rank)), n.name.lower()))
@@ -214,9 +220,10 @@ class CatTree:
         return Fleet(nodes=nodes, docs=docs, commit=head, subject=subject, files=fileSet)
 
     @staticmethod
-    def _app(node: str, name: str, inApps: bool, files: list[str], text) -> App:
-        base = f"stacks/{node}/{name}"
-        app = App(node=node, name=name, inApps=inApps, files=sorted(files))
+    def _fill(app: App, files: list[str], text) -> None:
+        """What the app's folder says: its README's first paragraph, its images, containers and backup lines."""
+        base = app.path
+        app.files = sorted(files)
         app.summary = _summary(text(f"{base}/README.md"))
         compose = text(f"{base}/docker-compose.yml")
         app.images = _IMAGE.findall(compose)
@@ -227,7 +234,6 @@ class CatTree:
             if line.strip() and not line.lstrip().startswith("#")
         ]
         app.hasSecretsConf = "secrets.conf" in files
-        return app
 
 
 def _role(conf: str, name: str) -> str:

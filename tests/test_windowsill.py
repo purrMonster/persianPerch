@@ -103,18 +103,18 @@ def test_S1_pages_never_show_secret_files(tmp_path, clock):
         tmp_path / "leaky",
         {
             "README.md": "# fleet\n",
-            "stacks/sieve/node.conf": "# sieve: the network node.\nAPPS=(ntfy)\n",
-            "stacks/sieve/ntfy/secrets.conf": "NTFY_TOKEN prompt\n",
-            "stacks/sieve/ntfy/secrets.env.local": f"NTFY_TOKEN={secret}\n",
-            "stacks/sieve/ntfy/tls.key": secret,
-            "stacks/sieve/authorized_keys": secret,
+            "nodes/sieve/node.conf": "# sieve: the network node.\nAPPS=(ntfy)\n",
+            "stacks/monitoring/ntfy/secrets.conf": "NTFY_TOKEN prompt\n",
+            "stacks/monitoring/ntfy/secrets.env.local": f"NTFY_TOKEN={secret}\n",
+            "stacks/monitoring/ntfy/tls.key": secret,
+            "nodes/sieve/authorized_keys": secret,
             "docs/leak.env.local.md": "fine, a doc",
         },
     )
     app = createApp(Settings(repoDir=repo, trailDb=tmp_path / "t.db"), clock=clock)
     with TestClient(app) as c:
         pages = [c.get(u).text for u in ("/", "/tree", "/tree/sieve", "/tree/sieve/ntfy", "/trail")]
-        for url in ("/tree/docs/stacks/sieve/ntfy/secrets.env.local", "/tree/sieve/ntfy/secrets.env.local"):
+        for url in ("/tree/docs/stacks/monitoring/ntfy/secrets.env.local", "/tree/sieve/ntfy/secrets.env.local"):
             assert c.get(url).status_code == 404
     for html in pages:
         assert secret not in html

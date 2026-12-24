@@ -6,8 +6,10 @@ can drive them:
 - ``Rhythm``: a collector's cadence. Missed cycles become tailFlick (late) and then
   hiss (missing).
 - ``OnCalendar``: the few systemd timer forms the fleet's timers use (05 plan C4).
-- ``SleepWindow``: roastery sleeps; cellar wakes it nightly (05 plan C5). Unreachable
-  outside the window is slowBlink, unreachable inside it is hiss.
+- ``SleepWindow``: when a node that sleeps (``PERCH_SLEEPERS``) is woken by a timer in the
+  fleet repo (05 plan C5). Unreachable outside the window is slowBlink, inside it hiss. The
+  fleet has no such timer since roastery left it (2026-11-16): then there is no window, and a
+  sleeper's silence is only sleep.
 """
 
 from __future__ import annotations
@@ -90,14 +92,11 @@ class OnCalendar:
 
 # -- roastery's sleep window ----------------------------------------------------
 
-WAKE_TIMER = "stacks/cellar/restic/purrbrews-wake-roastery.timer"
-WAKE_SETUP = "stacks/roastery/backup-target/setup.ps1"
-ROASTERY_WAKE_DEFAULT = time(1, 25)
-ROASTERY_STAY_UP_DEFAULT = timedelta(minutes=180)
-ROASTERY_SETTLE_DEFAULT = timedelta(minutes=10)
+WAKE_TIMER = "stacks/backup/restic/purrbrews-wake-roastery.timer"  # retired with roastery; read if it returns
+STAY_UP = timedelta(minutes=180)  # the unattended-sleep timeout roastery was set to
+SETTLE = timedelta(minutes=10)
 
 _ON_CALENDAR_LINE = re.compile(r"^OnCalendar=(?P<value>.+)$", re.MULTILINE)
-_UNATTENDED = re.compile(r"\$UnattendedSleepMinutes\s*=\s*(?P<minutes>\d+)")
 
 
 @dataclass(frozen=True)
@@ -110,7 +109,6 @@ class SleepWindow:
     stayUp: timedelta
     settle: timedelta
     tz: ZoneInfo
-    source: str = "default"  # "repo", "repo+default" or "default": where wake and stayUp came from
 
     def _starts(self, local: datetime) -> list[datetime]:
         return [
@@ -133,30 +131,24 @@ class SleepWindow:
         return min(start for start in self._starts(local) if start > local)
 
 
-def sleepWindowFromRepo(tree: CatTree, fleet: Fleet, tz: ZoneInfo) -> SleepWindow:
-    """Roastery's window from the fleet repo itself, so it can't drift from the timers:
-    the wake time is cellar's wake-roastery timer, the stay-up time is the unattended
-    sleep timeout roastery's backup-target setup configures. Falls back to the values
-    the repo has today (01:25, three hours) when a file can't be read."""
-    wake, stayUp = None, None
+def sleepWindowFromRepo(tree: CatTree, fleet: Fleet, tz: ZoneInfo) -> SleepWindow | None:
+    """The sleepers' wake window, from the fleet repo's own wake timer so it can't drift from it. None when
+    the repo has no such timer, or one perch can't read: nothing says when a sleeper should be up, so perch
+    must not expect it (never a guessed hour: that would be a false hiss every night)."""
     try:
         timer = _ON_CALENDAR_LINE.search(tree.read(WAKE_TIMER, fleet))
-        if timer:
-            wake = OnCalendar.parse(timer["value"]).time
+        wake = OnCalendar.parse(timer["value"]).time if timer else None
     except (CatTreeError, ValueError):
-        pass
-    try:
-        found = _UNATTENDED.search(tree.read(WAKE_SETUP, fleet))
-        if found:
-            stayUp = timedelta(minutes=int(found["minutes"]))
-    except CatTreeError:
-        pass
-    fromRepo = [x is not None for x in (wake, stayUp)]
-    source = "repo" if all(fromRepo) else "repo+default" if any(fromRepo) else "default"
-    return SleepWindow(
-        wake=wake or ROASTERY_WAKE_DEFAULT,
-        stayUp=stayUp or ROASTERY_STAY_UP_DEFAULT,
-        settle=ROASTERY_SETTLE_DEFAULT,
-        tz=tz,
-        source=source,
-    )
+        return None
+    return SleepWindow(wake=wake, stayUp=STAY_UP, settle=SETTLE, tz=tz) if wake else None
+
+
+def mustAnswer(window: SleepWindow | None, now: datetime) -> bool:
+    """Whether a sleeper's silence is a problem now: only inside a window the repo declares."""
+    return window is not None and window.mustAnswer(now)
+
+
+def asleepTitle(window: SleepWindow | None, now: datetime) -> str:
+    if window is None:
+        return "asleep, as expected"
+    return f"asleep, as expected (wakes {window.nextWake(now):%H:%M})"

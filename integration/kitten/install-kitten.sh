@@ -5,7 +5,7 @@
 #   sudo ./install-kitten.sh <node> [--pyz /path/to/kitten.pyz] [--pounce 'path|level|why;...'] [--new-token]
 #   sudo ./install-kitten.sh --remove
 #
-# <node> is the node's folder in stacks/, spelled exactly like it (mochaPot, not mochapot): perch checks that the
+# <node> is the node's folder in nodes/ of the fleet repo, spelled exactly like it (mochaPot, not mochapot): perch checks that the
 # name matches the token.
 #
 # Delivery follows the fleet's rule (pull, never copy): the node clones the public persianPerch repo at a pinned ref,
@@ -74,7 +74,7 @@ command -v python3 >/dev/null || die "python3 is missing"
 python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 13) else 1)' || die "kitten needs Python 3.13 or newer (Debian 13 has it)"
 
 # The report URL needs the domain, which lives only on the node.
-ENV_LOCAL="/opt/purrbrews/stacks/$NODE/.env.local"
+ENV_LOCAL="/opt/purrbrews/nodes/$NODE/.env.local"
 [[ -r "$ENV_LOCAL" ]] || die "$ENV_LOCAL is not readable: has ./setup-secrets.sh run on this node?"
 DOMAIN="$(sed -n 's/^DOMAIN=//p' "$ENV_LOCAL" | head -n1 | tr -d "\"'[:space:]")"
 [[ -n "$DOMAIN" && "$DOMAIN" != REPLACE_ME* ]] || die "DOMAIN is not set in $ENV_LOCAL"
@@ -143,7 +143,7 @@ if [[ -n "$POUNCE" ]]; then
 else
   paths=(/etc/purrbrews /opt/purrbrews/.git/refs/heads /opt/purrbrews/.git)  # git refs are watched through their folders
   [[ "$NODE" != cellar ]] || paths+=(/srv/dumps)
-  [[ "$NODE" != percolator ]] || paths+=(/srv/data/paperless/consume)
+  [[ "$NODE" != grinder ]] || paths+=(/srv/data/paperless/consume)  # Paperless moved there from percolator 2026-11-23
 fi
 for p in "${paths[@]}"; do
   if runuser -u kitten -- test -r "$p" -a \( ! -d "$p" -o -x "$p" \) 2>/dev/null; then

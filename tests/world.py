@@ -13,7 +13,7 @@ from perch.senses.komodo import KomodoError
 from perch.senses.purr import Purr
 
 IST = ZoneInfo("Asia/Kolkata")
-# conftest's clock starts at 07:00 IST: outside roastery's 01:25-04:25 wake window
+# conftest's clock starts at 07:00 IST: outside a sleeper's 01:25-04:25 wake window
 IN_WINDOW_WAKE = datetime(2026, 9, 28, 19, 55, tzinfo=UTC)  # 01:25 IST on the 29th
 
 

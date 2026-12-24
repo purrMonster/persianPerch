@@ -59,6 +59,8 @@ def test_a_pinned_release_is_read_as_a_registry_repository_and_tag(ref, registry
 def test_every_release_pin_of_the_fleet_is_compared(fleetTree):
     """The 2026-10-12 pins are all tag@digest: none of the fleet's release tags may be skipped for its digest."""
     refs = {ref for node in fleetTree.fleet().nodes for app in node.apps for ref in app.images}
+    # forgejo's own registry is not one of the three perch reads (ADR 0007): it is counted as skipped, not guessed
+    refs = {r for r in refs if not r.startswith("codeberg.org/")}
     skipped = [r for r in refs if parseImage(r) is None and parseTag(r.split("@")[0].rpartition(":")[2])]
     assert not skipped, skipped
     assert sum(parseImage(r) is not None for r in refs) >= 30
@@ -203,7 +205,8 @@ def test_a_newer_release_is_earTwitch_once_with_an_event_and_never_hiss(rig):
     assert set(found) == {"binocs:release/n8nio/n8n", "binocs:release/moghtech/komodo-core"}
     assert all(st.bodyLanguage is B.earTwitch for st in found.values())
     n8n = found["binocs:release/n8nio/n8n"]
-    assert n8n.title == "n8nio/n8n 2.42.6 is pinned, 99.0.0 is out"
+    assert n8n.title == f"n8nio/n8n {n8n.detail['pinned']} is pinned, 99.0.0 is out"
+    assert f":{n8n.detail['pinned']}@sha256:" in n8n.detail["image"]
     assert n8n.detail["usedBy"] and all("/" in u for u in n8n.detail["usedBy"])
     events = rig.trail.events(senses=["binocs"])
     assert len(events) == 2 and all(e.bodyLanguage is B.earTwitch for e in events)

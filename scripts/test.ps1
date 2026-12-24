@@ -15,7 +15,7 @@ Set-Location $root
 $py312 = 'python:3.12-slim@sha256:f77ac9e44ae96ef2c90b8053ea08c31f8be030f824196b0ae4db6d462c84e51f'
 $py313 = 'python:3.13-slim@sha256:7c61056e61ac89e852de05f3dc6fa51a6dd2181797bceed46aa725dd7cb2cd3b'
 $py314 = 'python:3.14-slim@sha256:51dafde81dbdb6ebde285137a295cf18a47ca95234fe388a343719cb97305b3d'
-$fleetCommit = '97f56ce17d24a45f87468585ca70f8df2cd4d24d'
+$fleetCommit = '31954ba3f51fdd613fe137f88889b567fa68b9eb'
 $fleetDir = Join-Path $root '.cache\purrbrews-containers'
 
 # Container-safety rule (AGENTS.md 2.8): every container this script starts carries this label, and
@@ -90,18 +90,21 @@ Step 'kitten: real inotifywait (3.13 + inotify-tools)' {
     docker run --rm --label $label -v "${root}:/src" -w /src -e PYTHONDONTWRITEBYTECODE=1 -e KITTEN_REQUIRE_INOTIFY=1 persian-perch-kitten:inotify python -m unittest discover -s tests/kitten -p "test_pounce.py"
 }
 
-# A scratch copy of the pinned fleet repo for the ROLLOUT.md snippet test below (.cache\fleet-scratch is ours).
+# A scratch copy of the fleet repo for the ROLLOUT.md snippet test below, at the commit ROLLOUT.md says it was
+# checked against (.cache\fleet-scratch is ours).
 # Until 2026-10-14 this step also ran the fleet's own tests with integration/ applied; the fleet side is merged
 # in purrbrews-containers now and tested there (runbook 2026-10-14).
-Step 'fleet: scratch copy of the pinned repo' {
+Step 'fleet: scratch copy at the commit ROLLOUT.md names' {
     $scratch = Join-Path $root '.cache\fleet-scratch'
     if (Test-Path $scratch) { Remove-Item -Recurse -Force $scratch }
     git clone --quiet --config core.autocrlf=false $fleetDir $scratch
-    git -C $scratch -c advice.detachedHead=false checkout --quiet $fleetCommit
+    $rolloutText = Get-Content -Raw (Join-Path $root 'integration\ROLLOUT.md')
+    if ($rolloutText -notmatch 'at fleet commit `([0-9a-f]{40})`') { Write-Host 'ROLLOUT.md names no fleet commit'; $global:LASTEXITCODE = 1; return }
+    git -C $scratch -c advice.detachedHead=false checkout --quiet $Matches[1]
 }
 
 # M6: the Linux installer for kitten, and the one ROLLOUT.md block that edits a secrets file (A3), run for real as root in the fleet
-# image (Debian, Python 3.13) with a fake systemctl, apt-get, sudo and docker. The second needs the scratch copy of the pinned fleet repo.
+# image (Debian, Python 3.13) with a fake systemctl, apt-get, sudo and docker. The second needs the scratch copy of the fleet repo.
 Step 'rollout: install-kitten.sh and the ntfy block, in a Debian container' {
     docker build --quiet --label $label -f tests/fleet/Dockerfile -t persian-perch-fleet:test tests/fleet | Out-Null
     docker run --rm -u 0 --label $label -v "${root}:/src:ro" -v "${root}\integration:/integration:ro" persian-perch-fleet:test bash /src/tests/fleet/installKitten.test.sh

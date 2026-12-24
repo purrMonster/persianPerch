@@ -17,12 +17,22 @@ from perch.windowsill.app import createApp
 
 
 @pytest.fixture
-def live(fleetRepo, fleetTree, tmp_path, clock):
+def live(fleetTree, tmp_path, clock):
     """A client over a world where purr runs through the real collector runner."""
-    w = World(fleetTree, tmp_path, clock)
+    yield from liveOver(fleetTree, tmp_path, clock)
+
+
+@pytest.fixture
+def sleepy(sleeperTree, tmp_path, clock):
+    """The same over a small fleet with a node that sleeps (the pinned one has none since roastery left)."""
+    yield from liveOver(sleeperTree, tmp_path, clock)
+
+
+def liveOver(tree, tmp_path, clock):
+    w = World(tree, tmp_path, clock)
     runner = Runner(w.trail, [w.purr], clock=clock)
-    cfg = Settings(repoDir=fleetRepo, trailDb=tmp_path / "t.db")
-    app = createApp(cfg, trail=w.trail, tree=fleetTree, clock=clock, collectors=[])
+    cfg = Settings(repoDir=tree.repoDir, trailDb=tmp_path / "t.db")
+    app = createApp(cfg, trail=w.trail, tree=tree, clock=clock, collectors=[])
 
     def look(n=1):
         for _ in range(n):
@@ -62,7 +72,7 @@ def test_a_healthy_overview_says_so_and_shows_every_nodes_vitals(live):
     assert "purr looked 30 s ago" in html
     assert html.count('role="group" aria-label="grinder vitals"') == 1
     assert "20 %" in html and "40 %" in html and "50 %" in html  # cpu, ram, disk from the fake
-    assert "12/12" in html  # grinder's apps up
+    assert "17/17" in html  # grinder's apps up
     assert 'class="note muted small"' not in html and "blindnote" not in html  # nothing on the page is grey
 
 
@@ -94,7 +104,7 @@ def test_an_exited_app_is_the_first_thing_on_the_overview(live):
     assert 'href="/tree/grinder/n8n"' in html
     assert html.count("exited (code 137: killed, often out of memory)") >= 2  # the list and grinder's own card
     assert "for 30 s" in html  # how long, in the same words as the app page's "hiss for ..."
-    assert "11/12" in html  # grinder: one of twelve apps is down
+    assert "16/17" in html  # grinder: one of its 17 apps is down
     assert "Nothing needs a look" not in html
     assert '<ul class="attn" role="list">' in html and '<ul class="strip" role="list"' in html
 
@@ -131,14 +141,24 @@ def test_a_healthy_app_page_shows_up_time_and_health(live):
 
 def test_a_missing_container_is_a_row_not_a_silent_gap(live):
     live.look(2)
-    live.w.fake.remove("grinder", "karakeep-chrome")
+    live.w.fake.remove("mochaPot", "karakeep-chrome")
     live.look(2)
-    html = page(live, "/tree/grinder/karakeep")
-    assert "karakeep-chrome not found on grinder" in html  # the app's one line about what is off
+    html = page(live, "/tree/mochaPot/karakeep")
+    assert "karakeep-chrome not found on mochaPot" in html  # the app's one line about what is off
     assert re.search(
         r'karakeep-chrome</th><td><span class="badge bl-hiss"[^>]*><i[^>]*>!</i><span class="sr">hiss: </span>missing<',
         html,
     )
+
+
+def test_an_app_never_started_is_said_on_the_node_and_the_overview(live):
+    live.w.fake.remove("mochaPot", "traccar")
+    live.look(3)
+    assert "not started yet" in page(live, "/tree/mochaPot")
+    assert "not started yet" in page(live, "/tree/mochaPot/traccar")
+    overview = plain(page(live, "/"))
+    assert "7/7 apps up, 1 not started yet" in overview and "Nothing needs a look." in overview
+    assert "app unknown" not in overview
 
 
 def test_a_node_page_has_vitals_and_other_containers(live):
@@ -148,12 +168,12 @@ def test_a_node_page_has_vitals_and_other_containers(live):
     assert "Vitals" in html and "6.4 of 16.0 GB" in html  # 40 % of the fake's 16 GB
     assert "250.0 of 500.0 GB" in html and "2.3.2" in html and "Komodo Periphery" in html
     assert "Other containers" in html and "stray-test" in html and "don't count toward the node" in html
-    assert "karakeep" in html and "healthy" in html  # live state per app in the apps table
+    assert "paperless" in html and "healthy" in html  # live state per app in the apps table
     assert '<th scope="row" class="mono"><a id="app-n8n" href="/tree/grinder/n8n">n8n/</a></th>' in html
 
 
-def test_a_sleeping_node_says_so_once_instead_of_showing_a_hiss(live, fleetTree):
-    roasteryApps = len(next(n for n in fleetTree.fleet().nodes if n.name == "roastery").apps)
+def test_a_sleeping_node_says_so_once_instead_of_showing_a_hiss(sleepy):
+    live = sleepy
     live.look(2)
     live.w.fake.nodeDown("roastery")
     live.look(3)
@@ -162,8 +182,8 @@ def test_a_sleeping_node_says_so_once_instead_of_showing_a_hiss(live, fleetTree)
     assert node.count("asleep, as expected (wakes 01:25)") == 1  # in the note, not repeated in the empty state
     overview = page(live, "/")
     assert "fleet: slowBlink" in overview and "asleep, as expected" in overview and "Needs a look" not in overview
-    # not "N/N apps up" for apps nobody can see; the count comes from the pinned fleet repo
-    assert f"{roasteryApps} apps, not visible while it sleeps" in overview
+    # not "N/N apps up" for apps nobody can see
+    assert "1 apps, not visible while it sleeps" in overview
 
 
 def test_a_node_purr_cannot_see_says_why_instead_of_a_bare_empty_state(live):
@@ -303,12 +323,12 @@ def test_names_from_komodo_are_escaped(live):
 
 @pytest.mark.parametrize(
     "url",
-    ["/", "/tree", "/tree/grinder", "/tree/grinder/n8n", "/tree/roastery", "/trail", "/groom", "/tree/nosuchnode"],
+    ["/", "/tree", "/tree/grinder", "/tree/grinder/n8n", "/tree/mochaPot", "/trail", "/groom", "/tree/nosuchnode"],
 )
 def test_no_em_dashes_in_perchs_own_copy(live, url):
     live.look(2)
     live.w.fake.exit("grinder", "n8n")
-    live.w.fake.nodeDown("roastery")
+    live.w.fake.nodeDown("mochaPot")
     live.look(3)
     html = withoutReadme(live.get(url).text)
     assert "—" not in html and "–" not in html

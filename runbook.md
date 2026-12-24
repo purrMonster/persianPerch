@@ -14,7 +14,7 @@ changes can be made later without re-deriving the reasoning. How to write entrie
 - [x] Repo: public GitHub `purrMonster/persianPerch`, secret scanning and push protection on (owner); the agent pushes after each green milestone, then stops for the owner's go-ahead (05 plan A2, 2026-09-30 entry)
 - [x] Build-plan questions Q1–Q16 answered by the owner in chat (05 plan §1, 2026-09-30)
 - [x] The build (Cowork): pre-flight incl. A3 and the baseline commit `4c02312` (05 plan A1) (2026-09-30, M0 entry)
-- [ ] Restore roastery's sleep setting after M6-prep (owner; 05 plan A4). roastery was formatted on 2026-10-07 and set up again from `C:\purrbrews-deploy`: check what its sleep setting is now before the rollout's step K
+- [ ] Restore roastery's sleep setting after M6-prep (owner; 05 plan A4). roastery was formatted on 2026-10-07 and set up again from `C:\purrbrews-deploy`: check what its sleep setting is now before the rollout's step K. Set aside with the rollout's step K, 2026-12-24: roastery is out of the fleet and nothing wakes it (2026-12-24 entry)
 - [x] M0 Litter: scaffolding, scentTrail, catTree, windowsill skeleton (2026-09-30, gate green on roastery, M0 entry)
 - [x] Owner's go-ahead for M1 (05 plan A2): given in chat 2026-10-01, after approving the design rework's screenshots and mockups
 - [x] CI: `ci/github-actions-ci.yml` is ready but inactive; move it to `.github/workflows/ci.yml` if you want GitHub Actions on the public repo (owner; M0 entry). **Owner said yes, 2026-10-14**: moved in the release pull request (#11); its first run on GitHub, `38599495057`, passed all five jobs (2026-10-14 release entry)
@@ -42,7 +42,172 @@ changes can be made later without re-deriving the reasoning. How to write entrie
 - [ ] M6: `inotify-tools`, `git` and the `kitten` user's read access on the nodes; the Traefik router must not buffer `/trail/stream`; `PERCH_WHISKERS_*` and the entity list on cellar; drill the non-admin Home Assistant user (M5 entry)
 - [x] M6-prep (2026-10-03): `integration/` + `ROLLOUT.md`, the two M5 decisions, fleet re-pinned to `922164a`, gate green (M6 entry; pull request to open)
 - [x] Owner: review and merge the M6 pull request (M6 entry): PR #7, `4a84a45`, 2026-10-04
-- [ ] Owner: work through `integration/ROLLOUT.md` (rewritten 2026-10-14 for the rebuilt fleet): the deploy and the drills are the owner's
+- [x] Owner to decide: an app in a node's `APPS` that was never started is a hiss, "not found". **Quiet until perch has seen it run once** (owner, 2026-12-24, on a decision card; 2026-12-24 never-started entry)
+- [ ] When fastapi is next bumped: check whether it imports `opentelemetry.logs`, then raise or drop the `opentelemetry-api` pin (agent; 2026-12-24 entry)
+- [ ] Owner: work through `integration/ROLLOUT.md` (rewritten 2026-10-14 for the rebuilt fleet): the deploy and the drills are the owner's. Brought up to date 2026-12-24 for the new fleet layout; it needs a new perch release first, step B0 (2026-12-24 entry)
+
+---
+
+## 2026-12-24 — an app that was never started is quiet until perch has seen it run
+
+**Context.** The fleet lists apps in `node.conf` before they are first started: ten are optional in `fleet.json`, three
+of those are set aside on mochaPot. perch called each one "not found", a hiss, and would have pushed it in its first
+minutes. The owner chose "Quiet until first seen" on a decision card.
+
+**Decided.**
+- **An app counts from the first time purr sees one of its containers running** (owner). Until then it shows "not
+  started yet": no event, no push, no part of the node's or fleet's state, and out of "apps up", with its own count
+  beside it. The other choices were to keep the hiss, or to read `optional` from `fleet.json`.
+- **A failed first start is quiet too** (part of the owner's choice). Its container shows on the app's page.
+- **The app's Gatus check follows the same rule.** Gatus checks seven of the ten from the day they are listed, so glare
+  would have pushed what purr no longer does. A check that has answered once is judged as always. It is matched by
+  group and name, so a check not named like its app (`llm`, `open webui`) is judged as always too.
+- **It is remembered in scentTrail's `meta`,** so a restart of perch forgets nothing. An app that leaves the fleet repo
+  is forgotten, and starts afresh if it returns.
+
+**The cost.** perch can't tell "never started" from "ran for months, broken since before perch's first look". On the
+first deploy, read the "not started yet" apps once on each node's page. Gatus's own ntfy alerts are the fleet's and
+don't change.
+
+**Done.** `purr`, `glare`, `rollup`, the overview's node card, docs/02 §4.3. In the same pull request as the new layout
+(#17): this session may push to one branch only.
+
+**Verified** (cloud workspace, Python 3.12, fleet at `31954ba`).
+- pytest, every file, in four parallel parts: all pass but one new glare test, which had a mistake in its own last line;
+  after the fix `test_glare.py` and `test_purr.py` pass. `ruff check .`: clean. kitten is unchanged.
+- The seeded page with karakeep never started, at 1280 and 375 px: the mochaPot card says "1 not started yet", nothing
+  scrolls sideways. The full Playwright checks in `tests/ui` were not run.
+
+**Not done / next.**
+- [x] `integration/ROLLOUT.md` warned of a hiss per never-started app ("The decisions" and step D3): corrected in #16,
+  commit `2bba2fb`, merged into this branch
+
+— Claude (Claude Code, cloud session, claude-opus-5-6), for the owner
+
+---
+
+## 2026-12-24 — perch reads the rebuilt fleet; roastery's absence is no hiss
+
+**Context.** The owner started this from a setup card. Fleet commit `b6b923a` (2026-11-16) moved apps to
+`stacks/<group>/<app>` and machines to `nodes/<node>`, and roastery left the fleet. perch still looked for
+`stacks/<node>/node.conf`, so it showed a calm fleet of no nodes. The released 0.1.0 image has this fault.
+
+**Decided.**
+- **Only the new layout is read.** Reading both would keep dead code for a layout no node runs. A checkout without any
+  `nodes/<node>/node.conf` is now an error (503 page, `/healthz` not ok), because an empty fleet looks healthy.
+- **What the fleet repo no longer has is forgotten, not judged:** a node, an app that moved, a retired backup job. Its
+  last level would otherwise stand, and be pushed, for ever. The events stay. This holds even while roastery's kitten
+  token is set, which the fleet still makes.
+- **A sleeper has a wake window only if the repo has its wake timer.** The old code fell back to 01:25, which would be a
+  hiss every night. The rule stays, tested on a small made-up fleet, in case a sleeper returns.
+- **The hub's jobs belong to the node with `BACKUP_HUB=true`**, because every node now lists `restic` in its `TOOLS`.
+- **`codeberg.org` (forgejo's registry) is not read** for newer releases: a fourth outside service is the owner's call
+  (ADR 0007). It is counted as "can't be compared".
+
+**Done.** `catTree`, `rhythms`, `rollup` (`departed`), `groom`, `purr`; the page's wording for `TOOLS` ("Host-side
+tools"); kitten's Paperless watch moved to grinder; `secrets.env`, CLAUDE.md and docs 02, 03 and 05 follow the fleet.
+The pin moved from `97f56ce` to `31954ba` in `tests/conftest.py`, `ci.yml`, `scripts/test.ps1` and docs/05. This branch
+includes the branches of the two other pull requests of today (#15 opentelemetry, #16 ROLLOUT.md): its tests need both.
+
+**Verified** (cloud workspace, Python 3.12, fleet at `31954ba`, with #15 and #16 merged in).
+- pytest, every file, in four parallel parts: all pass (`test_fleetStack.py` re-run after a merge conflict in its
+  docstring). kitten's unittest: 45 run, OK, 3 skipped (no `inotify-tools`). `ruff check .`: clean.
+- The service started on the pinned checkout: `/tree` says "5 nodes and 67 apps", `/healthz` ok, `/tree/roastery` 404.
+- web-design-guidelines read against the four changed templates (wording and one link hidden when there is no folder):
+  no new finding. The Playwright checks in `tests/ui` were not run.
+
+**Not done / next.**
+- [ ] Owner: merge #15, then #16, then this one (merge commits), then tag the next release: cellar needs it
+- [x] Owner: decide the never-started apps (Backlog): quiet until first seen, the entry above
+- `stacks/backup/nfs` is in no `node.conf`, so catTree doesn't show it
+
+— Claude (Claude Code, cloud session, claude-opus-5-6), for the owner
+
+---
+
+## 2026-12-24 — ROLLOUT.md brought up to date with the rebuilt fleet's folders
+
+**Context.** The owner started this from a setup card: bring the rollout guide and the files it relies on up to date
+with `purrbrews-containers` at its current `main`. Since fleet commit `b6b923a` a machine is `nodes/<node>/` and an
+app is `stacks/<group>/<app>/`; the guide still said `stacks/<node>/...`. perch's own code and the test pin are a
+separate change by another agent, so they are not touched here.
+
+**Decided.**
+- **The guide names its own fleet commit** (`31954ba`), and its tests read that commit with git instead of the test
+  pin. Why: the guide and the pin move in separate pull requests, and either can merge first. The other choice, moving
+  the pin here, would have broken perch's tests until its code reads the new layout.
+- **perch is started alone on cellar** (`./compose.sh persian-perch up -d`), not with a whole `fleet.py deploy cellar`.
+  Why: the whole deploy starts cellar's voice apps before perch, and `voice-satellite/prepare.sh` refuses until that
+  node's audio is set up.
+- **roastery's steps (G, K, the wake drop-in) are marked "set aside", not deleted.** It is out of the fleet (fleet
+  `docs/hardware.md`), but the files still work if it comes back.
+
+**Done.**
+- `integration/ROLLOUT.md`: every path and command moved to the new layout; a table of what the fleet's runbook says is
+  already done; a new step **B0**, the perch release that reads the new folders, as a prerequisite; five backup drop-ins
+  on cellar instead of six; apps where they run now (Home Assistant on cellar, speedtest-tracker on sieve, Paperless
+  on grinder).
+- `integration/kitten/install-kitten.sh`: reads `/opt/purrbrews/nodes/<node>/.env.local` (the old path would have
+  stopped it on every node), and checks Paperless's folder on grinder, not percolator.
+- `integration/README.md`, `integration/groom/`, `integration/roastery/`: the same paths, and the set-aside notes.
+- `.github/workflows/release.yml`: the release summary names perch's compose file where it is now.
+- Tests: the guide's paths, inside commands too, must exist at the commit it names; the old layout, or a wrapper or app
+  the fleet doesn't have, fails. Both shell tests and `scripts/test.ps1` use the new layout.
+
+**Found, for the owner to know before the deploy.**
+- The fleet has an open bug (its runbook, 2026-11-24): cellar's Traefik seemed to let Komodo through without
+  Authelia. perch has no login of its own, so step B6 says to settle that first.
+- purr writes a hiss for an app in a node's `APPS` that was never started, and several are not. The first minutes on
+  cellar would send real critical pushes; step D3 warns about it. The other agent has been told.
+  - Correction, 2026-12-24, later the same day: no longer so. The owner chose "Quiet until first seen", built in pull
+    request #17. ROLLOUT.md now says such apps show "not started yet", and step D3 has the owner read that list once.
+
+**Verified.** In a cloud container, Python 3.13, not the gate's 3.12 image (no Docker there):
+- `tests/fleet/installKitten.test.sh` and `tests/fleet/rolloutSnippets.test.sh`, as root with the fleet at `31954ba`:
+  "all checks ok", both.
+- pytest, file by file: every file passes (the slow database-size gate in `test_vitals.py` alone took two minutes).
+- `python -m unittest discover -s tests/kitten`: 45 run, OK, 3 skipped (no `inotify-tools`). `ruff check .`: clean.
+- pytest needed `-W "ignore:The opentelemetry"`: on a fresh install a deprecation warning from a dependency stops
+  12 test files from loading. That was so before this change; pull request #15 pins the package (next entry), and its
+  branch is merged into this one, after its CI job failed on exactly that. With the pin, no `-W` is needed.
+
+**Not done / next.**
+- [ ] `scripts/test.ps1`'s changed step (the scratch copy at the guide's commit) has not run: no PowerShell or Docker here
+- [ ] Owner: merge this and the pull request that teaches perch the new layout, then tag the next release (step B0)
+- [ ] Owner: the rollout, from ROLLOUT.md step A; no node was checked or touched for this entry
+
+— Claude (Claude Code, cloud session, claude-opus-5-6), for the owner
+
+---
+
+## 2026-12-24 — opentelemetry-api pinned, so a fresh install runs the tests again
+
+**Context.** A fresh `pip install -r requirements-dev.txt` could not collect 12 test modules. The task came from
+the project's setup card, started by the owner. No file here had changed since the last green CI run (2026-10-28).
+
+**Found.** `fastapi==0.142.2` imports `opentelemetry._logs` and asks only for `opentelemetry-api>=1.44.0`. We did
+not pin that package, so pip took the newest. Since 1.46.0 (2026-12-04) importing `opentelemetry._logs` raises a
+`DeprecationWarning`, and `filterwarnings = ["error"]` turns it into an error. The same warning says the module
+will be removed in a future release: an unpinned production image would then fail to start, not only the tests.
+
+**Decided.** Pin `opentelemetry-api==1.45.3` in `requirements.txt`, the last release before the deprecation.
+- A warning filter lost: it would silence the tests and leave the image open to the removal.
+- Bumping fastapi lost: 0.142.2 to 0.168.4 is a much larger change than this fix needs.
+- The pin is in `requirements.txt`, not `requirements-dev.txt`, because perch itself imports the package.
+- No new test: the 12 modules that import fastapi are the test; they fail without the pin.
+
+**Done.** One pin and its comment in `requirements.txt`. `filterwarnings` and the fleet pin (`97f56ce`) unchanged.
+The published 0.1.0 image is not rebuilt and is not affected.
+
+**Verified** (cloud workspace, Python 3.12.3, a new venv each time).
+- Before: `opentelemetry-api` 1.46.2, `12 errors during collection`.
+- After: 1.45.3, `pip check` clean, `ruff check .` "All checks passed!", every `tests/test_*.py` file at fleet
+  `97f56ce`, in three parallel runs: 193 + 230 + 296 = 719 passed. kitten's unittest: 45 run, OK, 3 skipped.
+
+**Not done / next.**
+- [ ] Owner: review and merge the pull request (merge commit)
+
+— Claude (Claude Code, cloud session, claude-opus-5-6), for the owner
 
 ---
 

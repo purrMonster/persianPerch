@@ -18,15 +18,15 @@ services:
       PERCH_TZ: ${TZ}
       PERCH_REPO_DIR: /opt/purrbrews
       PERCH_TRAIL_DB: /data/scentTrail.db
-      PERCH_TRUSTED_PROXIES: "*"   # only Traefik can reach it on cellar_net
+      PERCH_TRUSTED_PROXIES: "*"   # only Traefik can reach it on proxy
     volumes:
       - /opt/purrbrews:/opt/purrbrews:ro                 # the node's checkout of the fleet repo
       - ${DATA_DIR:-/srv/data}/persian-perch:/data       # scentTrail (backed up with a sqlite line, C9)
       - /var/lib/purrbrews/groom:/var/lib/purrbrews/groom:ro
-    networks: [cellar_net]      # Komodo and Scrutiny by container name (05 plan C6)
+    networks: [proxy]      # Komodo and Scrutiny by container name (05 plan C6)
     labels:
       - traefik.enable=false    # routed by cellar's dynamic.yml (05 plan C1, A11)
 
 networks:
-  cellar_net:
+  proxy:
     external: true

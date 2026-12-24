@@ -119,7 +119,7 @@ def test_a_good_night_is_all_slowBlink_and_the_page_says_so(groom):
     html = page(groom, "/groom")
     found = cells(html)
     today = {k: v for k, v in found.items() if k[2] == "2026-09-29"}
-    assert len(today) == 8 and set(today.values()) == {"slowBlink"}  # 5 nightly + wake, store, drive
+    assert len(today) == 7 and set(today.values()) == {"slowBlink"}  # 5 nightly + store, drive
     assert "last night: 5 of 5" in html and "No night in this range needed a look." in html
 
 

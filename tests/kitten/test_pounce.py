@@ -57,7 +57,7 @@ class WatchTest(unittest.TestCase):
         self.assertIn("/opt/purrbrews/.git/refs/heads/main", paths)  # C2: a pull on the branch moves the ref
         self.assertIn("/opt/purrbrews/.git/packed-refs", paths)
         self.assertIn("/opt/purrbrews/.git/HEAD", paths)  # a reviewed deploy (checkout --detach) moves only HEAD
-        self.assertIn("/srv/data/paperless/consume", {w.path for w in defaultWatches("percolator", windows=False)})
+        self.assertIn("/srv/data/paperless/consume", {w.path for w in defaultWatches("grinder", windows=False)})
         self.assertNotIn("/srv/dumps", {w.path for w in defaultWatches("grinder", windows=False)})
         level = {w.path: w.level for w in defaultWatches("sieve", windows=False)}
         self.assertEqual(level["/etc/purrbrews"], "tailFlick")

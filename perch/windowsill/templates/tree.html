@@ -18,7 +18,7 @@
         <div class="mono tree" translate="no">
         {%- for a in node.apps %}<div>{{ mark(status.app(node.name, a.name)) }} <a href="/tree/{{ node.name }}/{{ a.name }}">{{ a.name }}/</a></div>{% endfor -%}
         </div>
-        {%- if node.extras %}<div class="faint small" style="margin-top:10px">Also in the repo: {% for a in node.extras %}<a href="/tree/{{ node.name }}/{{ a.name }}" class="mono" translate="no">{{ a.name }}/</a>{{ ', ' if not loop.last }}{% endfor %}</div>{% endif %}
+        {%- if node.extras %}<div class="faint small" style="margin-top:10px">Host-side tools: {% for a in node.extras %}<a href="/tree/{{ node.name }}/{{ a.name }}" class="mono" translate="no">{{ a.name }}/</a>{{ ', ' if not loop.last }}{% endfor %}</div>{% endif %}
       </div>
     {%- endfor %}
     </div>

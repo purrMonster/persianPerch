@@ -12,7 +12,7 @@
     <div class="grid cols-cards">
       <div class="card"><h2>Files <span class="faint">git-tracked only</span></h2>
         <table><tbody translate="no">{% for f in node.files %}<tr><td class="mono">{{ f }}</td></tr>{% endfor %}</tbody></table>
-        {%- if node.extras %}<h3 style="margin-top:16px">Also in the repo, not in node.conf</h3>
+        {%- if node.extras %}<h3 style="margin-top:16px">Host-side tools, not containers</h3>
         <div class="mono small" translate="no">{% for a in node.extras %}<a href="/tree/{{ node.name }}/{{ a.name }}">{{ a.name }}/</a>{{ ', ' if not loop.last }}{% endfor %}</div>{% endif %}
       </div>
     </div>

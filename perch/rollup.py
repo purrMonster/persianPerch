@@ -4,8 +4,8 @@ Design plan 3.3: a node's state is the worst of its apps (and its own: vitals, w
 Komodo can see it); the fleet's is the worst of its nodes, and of perch's own
 collectors, because a watcher that has gone quiet is a problem the fleet has.
 
-Only apps with something to watch count (a compose file, so purr has containers to
-look at). An app with nothing to watch stays out of the rollup instead of keeping the
+Only apps with something to watch (a compose file, so purr has containers to look at) that purr has seen
+running at least once count. An app with nothing to watch stays out of the rollup instead of keeping the
 whole fleet at ``unknown`` for ever.
 """
 
@@ -31,6 +31,22 @@ class Attention:
     href: str | None
 
 
+def departed(states: dict[str, State], fleet: Fleet) -> list[str]:
+    """Subjects of a node, or of an app on a node, that the fleet repo no longer has (roastery left the fleet;
+    Home Assistant moved from mochaPot to cellar). Nothing judges them any more, so their last level would
+    stand, and be pushed, for ever. Containers of a node still in the fleet are purr's to tidy."""
+    gone = []
+    for subject in states:
+        kind, _, rest = subject.partition(":")
+        if kind not in ("node", "app", "container", "kitten", "groom"):
+            continue
+        name, _, app = rest.partition("/")
+        node = fleet.node(name)
+        if node is None or (kind == "app" and node.app(app) is None):
+            gone.append(subject)
+    return gone
+
+
 class Status:
     def __init__(self, fleet: Fleet, trail: ScentTrail) -> None:
         self.fleet = fleet
@@ -44,7 +60,16 @@ class Status:
 
     def _watchedApps(self, nodeName: str) -> list[App]:
         node = self.fleet.node(nodeName)
-        return [a for a in (node.apps if node else []) if self.watched(a)]
+        return [a for a in (node.apps if node else []) if self.watched(a) and not self.notStarted(nodeName, a.name)]
+
+    def notStarted(self, node: str, app: str) -> bool:
+        """purr has never seen this app run: shown as such, and no part of its node's state or counts."""
+        state = self.appState(node, app)
+        return state is not None and (state.detail or {}).get("mode") == "notStarted"
+
+    def notStartedCount(self, nodeName: str) -> int:
+        node = self.fleet.node(nodeName)
+        return sum(1 for a in (node.apps if node else []) if self.notStarted(nodeName, a.name))
 
     def appState(self, node: str, app: str) -> State | None:
         return self.states.get(f"app:{node}/{app}")
@@ -115,7 +140,7 @@ class Status:
     def fleetLevel(self) -> BodyLanguage:
         levels = [self.node(n.name) for n in self.fleet.nodes]
         levels += [s.bodyLanguage for s in self.collectors().values()]
-        levels += [s.bodyLanguage for s in self.glare()]
+        levels += [s.bodyLanguage for s in self.glare() if (s.detail or {}).get("mode") != "notStarted"]
         levels += [s.bodyLanguage for s in self.looseDisks()]
         # a door open is a notice and a sensor Home Assistant can't reach is the collector's tailFlick: only a
         # smoke, leak or power problem the house itself reports moves the fleet

@@ -59,7 +59,7 @@ Stack: Python 3.12, FastAPI, Jinja2 + vendored htmx, SQLite, one container on ce
 
 ## Decisions to remake
 - **groom's backup model.** groom and ROLLOUT E assume restic on roastery plus the Drive copy. If the fleet's backup chain changes, groom's records, the recorder drop-ins and the drills need re-checking before step E. (Not confirmed from this repo: see Questions.)
-- **The test pin.** Tests pin the fleet at `97f56ce`. If the fleet moved again, re-pin and re-run CI before the deploy, as the 2026-10-14 repass did.
+- **The test pin.** Tests pin the fleet at `31954ba` (2026-12-24). If the fleet moved again, re-pin and re-run CI before the deploy, as the 2026-10-14 repass did.
 
 ## Questions for Roastmaster
 - Is persianPerch paused right now, waiting on the purrBrews freeze or the weekly-only rhythm, or is the rollout next? This card says `active` because the repo shows no pause.

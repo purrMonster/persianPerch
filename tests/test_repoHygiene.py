@@ -29,6 +29,7 @@ ALLOWED_HOSTS = {
     "htmx.org",
     "w3.org",  # SVG namespace
     "ghcr.io",  # binocs: GitHub's container registry, read anonymously for newer releases of pinned images (M4)
+    "codeberg.org",  # forgejo's own registry, named in a binocs test as one perch does not read (fleet, 2026-12)
     "lscr.io",  # LinuxServer's name for images that live on ghcr.io (the fleet pins speedtest-tracker by it)
     "img.shields.io",  # the README's badges (2026-10-15)
 }

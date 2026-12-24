@@ -13,6 +13,8 @@ Rules (design plan 3.4: "glare check, per Gatus interval, 2 fails late, 5 fails 
 - **Gatus itself unreachable** is not a hiss per endpoint. After two failed cycles every endpoint turns
   ``unknown`` and no endpoint event is written; the collector's own rhythm (collectors.py) says "glare is
   late: ... can't see Gatus" once, as a tailFlick (design plan 8: "other senses continue").
+- an endpoint of an app that was never started (group ``apps: <node>``, named like the app) is ``unknown``, "not
+  started yet", until purr has seen the app run or the endpoint has answered once (owner, 2026-12-24);
 - an endpoint Gatus no longer lists is forgotten (its state is dropped; its events stay).
 
 Everything is judged from Gatus's own timestamps and the fake-able clock, so tests drive it with a
@@ -26,15 +28,18 @@ from statistics import median
 from typing import Any
 
 from ..bodyLanguage import BodyLanguage as B
+from ..catTree import CatTree, CatTreeError
 from ..rhythms import Rhythm
 from ..scentTrail import ScentTrail, State
 from ..words import duration
 from .gatus import GatusEndpoint, GatusError, GatusResult
+from .purr import ranApps
 
 LATE_FAILS, MISSING_FAILS = 2, 5
 CONFIRM = 2  # failed cycles in a row before every endpoint is shown as unknown
 MIN_SILENCE = 300  # seconds: the shortest silence that makes a check "unknown"
 PREFIX = "glare:"
+APP_GROUP = "apps: "  # Gatus's group for a node's apps: "apps: grinder"
 
 
 def failStreak(results: tuple[GatusResult, ...]) -> int:
@@ -66,10 +71,11 @@ def why(result: GatusResult) -> str:
 class Glare:
     name = "glare"
 
-    def __init__(self, gatus: Any, trail: ScentTrail, *, clock, every: int = 60) -> None:
+    def __init__(self, gatus: Any, trail: ScentTrail, *, clock, every: int = 60, tree: CatTree | None = None) -> None:
         self.gatus = gatus
         self.trail = trail
         self.clock = clock
+        self.tree = tree
         self.rhythm = Rhythm(every=every)
         self._blind = 0
 
@@ -86,10 +92,20 @@ class Glare:
         self._blind = 0
         prev = {s: st for s, st in self.trail.states().items() if s.startswith(PREFIX)}
         seen = set()
+        idle = self._neverRan()
         for endpoint in endpoints:
             seen.add(PREFIX + endpoint.key)
-            self._endpoint(endpoint, prev.get(PREFIX + endpoint.key), now)
+            self._endpoint(endpoint, prev.get(PREFIX + endpoint.key), now, idle)
         self.trail.forget([s for s in prev if s not in seen])
+
+    def _neverRan(self) -> set[tuple[str, str]]:
+        """(Gatus group, endpoint name) of every app purr has never seen running."""
+        try:
+            nodes = self.tree.fleet().nodes if self.tree else ()
+        except CatTreeError:
+            return set()
+        ran = ranApps(self.trail)
+        return {(f"{APP_GROUP}{n.name}".lower(), a.name.lower()) for n in nodes for a in n.apps if a.id not in ran}
 
     def _goBlind(self, now: datetime) -> None:
         """Gatus can't be read. Two failed cycles in a row and every endpoint turns ``unknown``
@@ -101,9 +117,13 @@ class Glare:
             if subject.startswith(PREFIX) and state.bodyLanguage is not B.unknown:
                 self.trail.setState(subject, B.unknown, title="Gatus isn't answering", detail=state.detail, seenAt=now)
 
-    def _endpoint(self, endpoint: GatusEndpoint, before: State | None, now: datetime) -> None:
+    def _endpoint(self, endpoint: GatusEndpoint, before: State | None, now: datetime, idle: set) -> None:
         subject = PREFIX + endpoint.key
         level, title, detail = self._judge(endpoint, now)
+        answered = any(r.success for r in endpoint.results) or bool(before and (before.detail or {}).get("answered"))
+        detail["answered"] = answered
+        if not answered and (endpoint.group.lower(), endpoint.name.lower()) in idle:
+            level, title, detail = B.unknown, "its app is not started yet", detail | {"mode": "notStarted"}
         self.trail.setState(subject, level, title=title, detail=detail, seenAt=now)
         label = endpoint.name if not endpoint.group else f"{endpoint.name} ({endpoint.group})"
         if level.rank >= B.tailFlick.rank and (before is None or before.bodyLanguage is not level):

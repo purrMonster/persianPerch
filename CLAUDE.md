@@ -17,21 +17,22 @@ it never changes anything.
 
 | Node | IP | Role |
 |---|---|---|
-| sieve | 192.168.0.10 | network: Pi-hole, Unbound, cloudflared, ntfy, Gatus, NetAlertX |
-| percolator | 192.168.0.11 | ingress + identity (Traefik, Authelia, LLDAP) and daily apps |
-| cellar | 192.168.0.12 | ops hub: Komodo Core, Scrutiny hub, restic dump store, backup timers; **persianPerch will run here** |
-| mochaPot | 192.168.0.13 | Home Assistant, Music Assistant, second Pi-hole |
-| grinder | 192.168.0.14 | automation and AI indexing (n8n, pgvector, Open WebUI, …) |
-| roastery | 192.168.0.15 | Windows workstation (Docker Desktop), run from `C:\purrbrews-deploy`; the restic repository's target (SFTP into `C:\purrbrews`); sleeps, woken nightly |
+| sieve | 192.168.1.10 | network: Pi-hole, Unbound, cloudflared, ntfy, Gatus, NetAlertX, Speedtest Tracker |
+| percolator | 192.168.1.11 | ingress + identity (Traefik, Authelia, LLDAP) and daily apps |
+| cellar | 192.168.1.12 | ops hub: Komodo Core, Scrutiny hub, the restic repository and dump store, backup timers, Home Assistant; **persianPerch will run here** |
+| mochaPot | 192.168.1.13 | Music Assistant, the wall screen, second Pi-hole |
+| grinder | 192.168.1.14 | photos, files, documents (Immich, OpenCloud, Paperless); automation and AI (n8n, pgvector, LiteLLM, Open WebUI, …) |
+
+roastery, the Windows workstation, is **out of the fleet** since 2026-11-16 (the fleet's `docs/hardware.md`).
 
 - Defined in **purrbrews-containers** (public: `github.com/purrMonster/purrbrews-containers`):
-  `stacks/<node>/node.conf`, each app's `docker-compose.yml`, `backup`, `firewall`,
-  `README.md`, and `stacks/fleet.env`. Nodes only **fetch** `main`; the owner deploys a reviewed
+  `nodes/<node>/node.conf`, each app's folder `stacks/<group>/<app>/` (`docker-compose.yml`, `backup`,
+  `firewall`, `README.md`), and `stacks/fleet.env`. Nodes only **fetch** `main`; the owner deploys a reviewed
   full commit with `scripts/fleet.py deploy` (since 2026-10-12, the checkout is then a detached
   HEAD). Its dated `runbook.md` is the fleet's decision log.
 - Every node runs its own Traefik; **Authelia** on percolator is the single login.
 - Backups: every node dumps its databases and backs up files nightly into **restic** on
-  roastery (via cellar), then cellar copies the repository to **Google Drive**
+  cellar, then cellar copies the repository to **Google Drive**
   (encrypted). Alerts go to **ntfy** on sieve. Remote access is over **Tailscale**.
 
 ## Names (purrBrews taxonomy)
@@ -82,8 +83,9 @@ it never changes anything.
 ## Status
 
 2026-10-14: M0–M5 merged; M6 **prepared, not deployed**. The fleet was rebuilt on 2026-10-12/13 and perch's side
-of it (`stacks/cellar/persian-perch/`, the routers, Gatus checks, Authelia rules, `stacks/_lib/groom-record.py`)
+of it (`stacks/fleet-management/persian-perch/`, the routers, Gatus checks, Authelia rules, `stacks/_lib/groom-record.py`)
 is merged in `purrbrews-containers`; `integration/` keeps only what goes on the nodes (kitten, roastery's task, the
-groom drop-ins) and `integration/ROLLOUT.md`, the owner's deploy guide. Tests pin the fleet repo at `97f56ce` (cellar runs perch's release image since fleet #65).
+groom drop-ins) and `integration/ROLLOUT.md`, the owner's deploy guide. Tests pin the fleet repo at
+`31954ba` (2026-12-24): perch reads the layout of the fleet's 2026-11 rebuild, which the released 0.1.0 image does not.
 Releases are images, `ghcr.io/purrmonster/persian-perch`, published by `.github/workflows/release.yml` from a
 `v*` tag the owner pushes (`CHANGELOG.md`); CI runs on every push and pull request. The deploy and the drills are the owner's. The runbook's Backlog is the live status.
