@@ -42,9 +42,47 @@ changes can be made later without re-deriving the reasoning. How to write entrie
 - [ ] M6: `inotify-tools`, `git` and the `kitten` user's read access on the nodes; the Traefik router must not buffer `/trail/stream`; `PERCH_WHISKERS_*` and the entity list on cellar; drill the non-admin Home Assistant user (M5 entry)
 - [x] M6-prep (2026-10-03): `integration/` + `ROLLOUT.md`, the two M5 decisions, fleet re-pinned to `922164a`, gate green (M6 entry; pull request to open)
 - [x] Owner: review and merge the M6 pull request (M6 entry): PR #7, `4a84a45`, 2026-10-04
-- [ ] Owner to decide: an app in a node's `APPS` that was never started is a hiss, "not found". Ten are optional in `fleet.json`, three of them set aside on mochaPot (2026-12-24 layout entry). Settle it before the first deploy
+- [x] Owner to decide: an app in a node's `APPS` that was never started is a hiss, "not found". **Quiet until perch has seen it run once** (owner, 2026-12-24, on a decision card; 2026-12-24 never-started entry)
 - [ ] When fastapi is next bumped: check whether it imports `opentelemetry.logs`, then raise or drop the `opentelemetry-api` pin (agent; 2026-12-24 entry)
 - [ ] Owner: work through `integration/ROLLOUT.md` (rewritten 2026-10-14 for the rebuilt fleet): the deploy and the drills are the owner's. Brought up to date 2026-12-24 for the new fleet layout; it needs a new perch release first, step B0 (2026-12-24 entry)
+
+---
+
+## 2026-12-24 — an app that was never started is quiet until perch has seen it run
+
+**Context.** The fleet lists apps in `node.conf` before they are first started: ten are optional in `fleet.json`, three
+of those are set aside on mochaPot. perch called each one "not found", a hiss, and would have pushed it in its first
+minutes. The owner chose "Quiet until first seen" on a decision card.
+
+**Decided.**
+- **An app counts from the first time purr sees one of its containers running** (owner). Until then it shows "not
+  started yet": no event, no push, no part of the node's or fleet's state, and out of "apps up", with its own count
+  beside it. The other choices were to keep the hiss, or to read `optional` from `fleet.json`.
+- **A failed first start is quiet too** (part of the owner's choice). Its container shows on the app's page.
+- **The app's Gatus check follows the same rule.** Gatus checks seven of the ten from the day they are listed, so glare
+  would have pushed what purr no longer does. A check that has answered once is judged as always. It is matched by
+  group and name, so a check not named like its app (`llm`, `open webui`) is judged as always too.
+- **It is remembered in scentTrail's `meta`,** so a restart of perch forgets nothing. An app that leaves the fleet repo
+  is forgotten, and starts afresh if it returns.
+
+**The cost.** perch can't tell "never started" from "ran for months, broken since before perch's first look". On the
+first deploy, read the "not started yet" apps once on each node's page. Gatus's own ntfy alerts are the fleet's and
+don't change.
+
+**Done.** `purr`, `glare`, `rollup`, the overview's node card, docs/02 §4.3. In the same pull request as the new layout
+(#17): this session may push to one branch only.
+
+**Verified** (cloud workspace, Python 3.12, fleet at `31954ba`).
+- pytest, every file, in four parallel parts: all pass but one new glare test, which had a mistake in its own last line;
+  after the fix `test_glare.py` and `test_purr.py` pass. `ruff check .`: clean. kitten is unchanged.
+- The seeded page with karakeep never started, at 1280 and 375 px: the mochaPot card says "1 not started yet", nothing
+  scrolls sideways. The full Playwright checks in `tests/ui` were not run.
+
+**Not done / next.**
+- [ ] `integration/ROLLOUT.md` still warns of a hiss per never-started app ("The decisions" and step D3): its own
+  thread corrects it
+
+— Claude (Claude Code, cloud session, claude-opus-5-6), for the owner
 
 ---
 
@@ -80,7 +118,7 @@ includes the branches of the two other pull requests of today (#15 opentelemetry
 
 **Not done / next.**
 - [ ] Owner: merge #15, then #16, then this one (merge commits), then tag the next release: cellar needs it
-- [ ] Owner: decide the never-started apps (Backlog). perch would push a real hiss for each on its first minutes
+- [x] Owner: decide the never-started apps (Backlog): quiet until first seen, the entry above
 - `stacks/backup/nfs` is in no `node.conf`, so catTree doesn't show it
 
 — Claude (Claude Code, cloud session, claude-opus-5-6), for the owner

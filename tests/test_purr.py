@@ -150,6 +150,45 @@ def test_a_sleeper_nothing_wakes_is_never_a_hiss(tmp_path, clock):
     w.close()
 
 
+def test_an_app_never_seen_running_is_not_started_yet_and_never_a_hiss(fleetTree, tmp_path, clock):
+    """Owner, 2026-12-24: quiet until first seen. fleet.json's set-aside apps have no containers at all."""
+    w = World(fleetTree, tmp_path, clock)
+    for name in ("karakeep", "karakeep-chrome", "karakeep-meilisearch"):
+        w.fake.remove("mochaPot", name)
+    w.trail.setState("glare:x", B.unknown, title="its app is not started yet", detail={"mode": "notStarted"})
+    w.cycle(4)
+    status = w.status()
+    app = w.state("app:mochaPot/karakeep")
+    assert (app.bodyLanguage, app.title) == (B.unknown, "not started yet")
+    assert status.node("mochaPot") is B.slowBlink and status.fleetLevel() is B.slowBlink
+    assert status.upCount("mochaPot") == (7, 7) and status.notStartedCount("mochaPot") == 1
+    assert status.unknownApps("mochaPot") == 0 and status.attention() == [] and w.events() == []
+
+    w.fake.add("mochaPot", "karakeep", project="karakeep")  # a first start that fails: shown, not announced
+    w.fake.exit("mochaPot", "karakeep", 1)
+    w.cycle(3)
+    assert w.state("container:mochaPot/karakeep").bodyLanguage is B.hiss
+    assert w.status().fleetLevel() is B.slowBlink and w.events() == []
+
+    w.fake.start("mochaPot", "karakeep")  # it runs: from now on it is judged like any other
+    w.cycle(2)
+    assert w.status().app("mochaPot", "karakeep") is B.hiss  # its two other containers are missing
+    assert w.status().upCount("mochaPot") == (7, 8)
+    w.close()
+
+
+def test_an_app_that_ran_once_hisses_when_it_goes_even_after_perch_restarts(w, fleetTree):
+    w.cycle(2)
+    w.fake.remove("grinder", "n8n")
+    again = Purr(w.fake.client(), w.trail, fleetTree, clock=w.clock, every=30, tz=IST)  # a new process, the same trail
+    for _ in range(2):
+        w.loop.run_until_complete(again.cycle())
+        w.clock.advance(seconds=30)
+    assert w.status().app("grinder", "n8n") is B.hiss
+    assert w.state("app:grinder/n8n").title == "not found on grinder"
+    w.loop.run_until_complete(again.aclose())
+
+
 def test_a_node_and_an_app_that_left_the_fleet_repo_are_forgotten_not_judged(w):
     """roastery left the fleet and Home Assistant moved to cellar: an old hiss must not stand, or be pushed, for ever.
     What happened stays in scentTrail."""
@@ -397,6 +436,8 @@ def test_a_confirmed_hiss_survives_a_perch_restart_and_is_not_announced_twice(w,
 
 
 def test_a_hiss_found_on_the_first_cycle_after_a_restart_is_confirmed_by_the_second(w):
+    w.cycle()  # it has run before, but its last state is lost
+    w.trail.forget(["app:grinder/n8n", "container:grinder/n8n"])
     w.fake.exit("grinder", "n8n")
     w.cycle()
     assert w.status().app("grinder", "n8n") is B.unknown  # nothing known yet, and not guessing

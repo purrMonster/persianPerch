@@ -137,6 +137,7 @@ def test_a_new_hiss_alerts_even_after_an_acknowledgement(w):
 
 
 def test_a_node_litter_absorbs_the_apps_litters_it_already_had(w):
+    w.step()  # everything runs first
     w.fake.exit("grinder", "n8n", 137)
     w.step(4)
     assert [lt.key for lt in w.litters.open()] == ["app:grinder/n8n"]
@@ -151,6 +152,7 @@ def test_a_node_litter_absorbs_the_apps_litters_it_already_had(w):
 
 
 def test_perch_going_blind_is_not_a_recovery(w):
+    w.step()  # everything runs first
     w.fake.exit("grinder", "n8n", 137)
     w.step(4)
     assert len(w.ntfy.sent) == 1
@@ -298,6 +300,7 @@ def test_a_tailFlick_recovery_waits_for_the_morning_but_a_hiss_recovery_does_not
 
 
 def test_recovery_is_announced_exactly_once(w):
+    w.step()  # everything runs first
     w.fake.exit("grinder", "n8n", 137)
     w.step(4)
     w.fake.restart("grinder", "n8n")
@@ -472,6 +475,7 @@ def test_nothing_is_sent_when_no_channel_is_configured(fleetTree, tmp_path, cloc
 
 
 def test_the_litter_id_is_a_single_path_segment(w):
+    w.step()  # everything runs first
     w.fake.exit("grinder", "n8n", 137)
     w.step(4)
     (lt,) = w.litters.open()

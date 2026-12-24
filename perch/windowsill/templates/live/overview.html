@@ -30,7 +30,7 @@
   <section aria-labelledby="h-nodes">
     <h2 id="h-nodes">Nodes <span class="faint" translate="no">purr</span></h2>
     <div class="grid cols-nodes">
-    {%- for node in fleet.nodes %}{% set lv = status.node(node.name) %}{% set v = status.vitals(node.name) %}{% set up = status.upCount(node.name) %}{% set flag = status.nodeNote(node.name) %}
+    {%- for node in fleet.nodes %}{% set lv = status.node(node.name) %}{% set v = status.vitals(node.name) %}{% set up = status.upCount(node.name) %}{% set flag = status.nodeNote(node.name) %}{% set idle = status.notStartedCount(node.name) %}
       <a class="card nodecard" id="node-{{ node.name }}" href="/tree/{{ node.name }}">
         <div class="row between"><strong translate="no">{{ node.name }}</strong>{{ badge(lv) }}</div>
         <div class="muted small" style="margin:6px 0 14px">{{ node.role }}{% if node.ip %}, <span class="mono">{{ node.ip }}</span>{% endif %}</div>
@@ -38,7 +38,7 @@
         <div class="vitals" role="group" aria-label="{{ node.name }} vitals">{{ meter('CPU', v.cpu) }}{{ meter('RAM', v.mem) }}{{ meter('disk', v.disk, diskLevel(v.disk)) }}</div>
         {{ sparkRow(sparks[node.name], '24 h') }}
         {%- endif %}
-        <div class="row between small nodesum"><span>{% if v and v.cpu is defined and not status.unknownApps(node.name) %}<strong class="num">{{ up[0] }}/{{ up[1] }}</strong> <span class="muted">apps up</span>{% elif v and v.mode == 'asleep' %}<span class="muted">{{ up[1] }} apps, not visible while it sleeps</span>{% else %}<span class="muted">{{ up[1] }} apps, no live data</span>{% endif %}</span></div>
+        <div class="row between small nodesum"><span>{% if v and v.cpu is defined and not status.unknownApps(node.name) %}<strong class="num">{{ up[0] }}/{{ up[1] }}</strong> <span class="muted">apps up{% if idle %}, {{ idle }} not started yet{% endif %}</span>{% elif v and v.mode == 'asleep' %}<span class="muted">{{ up[1] }} apps, not visible while it sleeps</span>{% else %}<span class="muted">{{ up[1] }} apps, no live data</span>{% endif %}</span></div>
         {%- if flag %}{{ note(flag[0], flag[1]) }}{% elif lv == BodyLanguage.unknown %}<div class="note muted small">no data yet</div>{% endif %}
       </a>
     {%- endfor %}

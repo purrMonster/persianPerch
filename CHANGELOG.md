@@ -10,6 +10,7 @@ every change are in [runbook.md](runbook.md), by date.
   in it.** A checkout in another shape is an error, not an empty fleet.
 - roastery left the fleet: a node, app or backup job the fleet repo no longer has is forgotten, and a sleeper is
   expected awake only when the repo has a timer that wakes it.
+- An app that was never started shows "not started yet" and pushes nothing, until perch has seen it run once.
 - kitten watches Paperless's consume folder on grinder (was percolator).
 
 ## [0.1.0] - 2026-10-14

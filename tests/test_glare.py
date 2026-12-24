@@ -12,6 +12,7 @@ from perch.meow import findProblems
 from perch.scentTrail import ScentTrail
 from perch.senses.gatus import GatusClient, GatusError
 from perch.senses.glare import Glare
+from perch.senses.purr import META_RAN
 
 TUNNEL = "network_cloudflare-tunnel"
 
@@ -65,6 +66,33 @@ def test_every_endpoint_gets_a_state_and_all_up_is_slowBlink(rig):
     assert states[f"glare:{TUNNEL}"].title == "up, 12 ms"
     assert states[f"glare:{TUNNEL}"].detail["name"] == "cloudflare tunnel"
     assert rig.events() == []
+
+
+def test_an_app_never_started_is_quiet_until_it_has_run_or_answered(rig, fleetTree):
+    """Owner, 2026-12-24. Gatus checks the fleet's optional apps from the day they are listed."""
+    rig.glare.tree = fleetTree
+    for name in ("luwak", "forgejo", "open webui"):
+        rig.fake.add(name, "apps: grinder")
+    luwak, forgejo, webui = (e.key for e in rig.loop.run_until_complete(rig.fake.client().statuses())[-3:])
+
+    def fail(n, *keys):
+        for _ in range(n):
+            for key in keys:
+                rig.fake.check(key, up=False, why="connection refused")
+            rig.clock.advance(seconds=60)
+            rig.loop.run_until_complete(rig.glare.cycle())
+
+    fail(6, luwak, forgejo, webui)
+    for key in (luwak, forgejo):
+        assert (rig.state(key).bodyLanguage, rig.state(key).title) == (B.unknown, "its app is not started yet")
+    assert rig.state(webui).bodyLanguage is B.hiss  # not named like an app: judged as always
+    assert [e.subject for e in rig.events()] == [f"glare:{webui}"] * 2
+
+    rig.fake.check(luwak, up=True)  # luwak answers once, purr sees forgejo run once
+    rig.loop.run_until_complete(rig.glare.cycle())
+    rig.trail.setMetaOnce(META_RAN, '["app:grinder/forgejo"]')
+    fail(5, luwak, forgejo)
+    assert rig.state(luwak).bodyLanguage is B.hiss and rig.state(forgejo).bodyLanguage is B.hiss
 
 
 def test_the_rhythm_one_failure_is_a_blip_two_are_late_five_are_missing(rig):

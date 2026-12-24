@@ -11,6 +11,8 @@ Rules (design plan 4.1), and the decisions the plan leaves open (runbook 2026-10
   tailFlick; restarted -> tailFlick, three restarts in 15 minutes -> hiss;
 - disk over 85 % -> tailFlick, over 95 % -> hiss; a node Komodo can't reach -> hiss,
   except a sleeper outside its wake window, which is asleep, as expected (05 plan C5);
+- an app perch has never seen running is "not started yet", never a hiss, and stays out of the rollup (owner,
+  2026-12-24: the fleet lists apps before they are first started, and some are set aside);
 - a node or app the fleet repo no longer has is forgotten, not judged: only its history stays;
 - **a hiss must be seen on two consecutive cycles** (60 s at the default rhythm) before
   it is written: a redeploy or a Komodo blip must not page anyone ("no false hiss", dev
@@ -22,6 +24,7 @@ Rules (design plan 4.1), and the decisions the plan leaves open (runbook 2026-10
 from __future__ import annotations
 
 import asyncio
+import json
 from collections import deque
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -43,6 +46,7 @@ CONFIRM = 2  # consecutive bad cycles before a hiss is written
 RESTART_WINDOW = timedelta(minutes=15)
 RESTART_STORM = 3  # restarts inside the window that make a hiss
 DISK_WARN, DISK_CRIT = 85.0, 95.0
+META_RAN = "purrRan"  # the app ids seen running at least once, as a JSON list: kept over a restart of perch
 PROJECT_LABEL = "com.docker.compose.project"  # compose names the project after the app's folder
 
 
@@ -114,6 +118,11 @@ def _look(c: KomodoContainer, status: DockerStatus) -> tuple[B, str, str]:
     return _LOOK_BY_STATE.get(c.state, (B.unknown, "unknown", "has a state Komodo doesn't report"))
 
 
+def ranApps(trail: ScentTrail) -> set[str]:
+    """The ids of the apps purr has seen running at least once."""
+    return set(json.loads(trail.meta(META_RAN) or "[]"))
+
+
 class Purr:
     name = "purr"
 
@@ -143,6 +152,7 @@ class Purr:
         self._blind = 0
         self._window: SleepWindow | None = None
         self._windowCommit: str | None = None
+        self._ran: set[str] = ranApps(trail)
 
     async def aclose(self) -> None:
         await self.komodo.aclose()
@@ -160,6 +170,7 @@ class Purr:
             raise
         self._blind = 0
         cy = _Cycle(now=now, snap=snap, window=window, prev=self.trail.states())
+        self._keepRan(self._ran & {a.id for n in fleet.nodes for a in n.apps})  # an app that left starts afresh
         servers = {s.name.lower(): s for s in snap.servers}
         for node in fleet.nodes:
             self._node(node, servers.get(node.name.lower()), cy)
@@ -181,6 +192,11 @@ class Purr:
         for subject, state in self.trail.states().items():
             if subject.startswith(("app:", "node:", "container:")) and state.bodyLanguage is not B.unknown:
                 self.trail.setState(subject, B.unknown, title="Komodo isn't answering", detail=state.detail, seenAt=now)
+
+    def _keepRan(self, ran: set[str]) -> None:
+        if ran != self._ran:
+            self._ran = ran
+            self.trail.execute("INSERT OR REPLACE INTO meta VALUES (?,?)", (META_RAN, json.dumps(sorted(ran))))
 
     # -- helpers ------------------------------------------------------------------------
 
@@ -330,19 +346,23 @@ class Purr:
         subjects = {f"container:{node.name}/{c.name}" for c in containers}
         present = {c.name for c in containers}
 
-        for c in containers:
-            owner = byProject.get(c.labels.get(PROJECT_LABEL, "").lower()) or byName.get(c.name)
+        owned = [(c, byProject.get(c.labels.get(PROJECT_LABEL, "").lower()) or byName.get(c.name)) for c in containers]
+        self._keepRan(self._ran | {o.id for c, o in owned if o and c.state == "running"})
+        for c, owner in owned:
             entry = self._container(node, c, owner, cy)
             if entry and owner and owner.name in entries:
                 entries[owner.name].append(entry)
         for app in watched:  # containers the compose file names that Komodo doesn't list
             expected = app.containers or ([app.name] if app.images and not entries[app.name] else [])
-            for name in expected:
+            for name in expected if app.id in self._ran else ():
                 if name not in present:
                     subjects.add(f"container:{node.name}/{name}")
                     entries[app.name].append(self._missing(node, app, name, cy))
         for app in watched:
-            self._app(app, entries[app.name], cy)
+            if app.id in self._ran:
+                self._app(app, entries[app.name], cy)
+            else:
+                self._write(app.id, B.unknown, "not started yet", {"mode": "notStarted"}, cy)
 
         gone = [s for s in cy.prev if s.startswith(f"container:{node.name}/") and s not in subjects]
         self.trail.forget(gone)
@@ -355,6 +375,9 @@ class Purr:
         before = cy.prev.get(subject)
         level, label, title, detail = self._classify(subject, c, owner, cy.now)
         if owner is None:  # not in node.conf: shown on the node page, never rolled up or announced
+            self._write(subject, level, title, detail, cy)
+            return None
+        if owner.id not in self._ran:  # its first start hasn't worked yet: its page shows why, nobody is told
             self._write(subject, level, title, detail, cy)
             return None
         bad = level is B.hiss and not detail["sure"]

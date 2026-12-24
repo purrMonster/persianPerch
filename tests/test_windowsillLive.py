@@ -151,6 +151,16 @@ def test_a_missing_container_is_a_row_not_a_silent_gap(live):
     )
 
 
+def test_an_app_never_started_is_said_on_the_node_and_the_overview(live):
+    live.w.fake.remove("mochaPot", "traccar")
+    live.look(3)
+    assert "not started yet" in page(live, "/tree/mochaPot")
+    assert "not started yet" in page(live, "/tree/mochaPot/traccar")
+    overview = plain(page(live, "/"))
+    assert "7/7 apps up, 1 not started yet" in overview and "Nothing needs a look." in overview
+    assert "app unknown" not in overview
+
+
 def test_a_node_page_has_vitals_and_other_containers(live):
     live.w.fake.add("grinder", "stray-test", project=None)
     live.look(3)

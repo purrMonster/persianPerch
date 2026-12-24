@@ -192,6 +192,11 @@ from (found in M1). It stays one SQLite file, not a time-series database (§2.3 
   `pageSize` page each endpoint's *results*). Uptime is not in that JSON, so glare judges the newest results itself: a
   failure streak of 2 is tailFlick, 5 is hiss, an endpoint Gatus stopped checking is unknown, and Gatus unreachable is
   unknown plus one tailFlick ("glare is late: can't see Gatus"), never a hiss per endpoint.
+- *Apps never started (owner, 2026-12-24):* the fleet lists apps, and Gatus checks them, before they are first started.
+  Until purr has seen an app's container run, the app shows "not started yet" (`unknown`): no hiss, no push, and no part
+  of its node's state or counts. A failed first start is quiet too; the app's page shows it. Its Gatus check, matched by
+  group (`apps: <node>`) and name, is just as quiet until the app has run or the check has answered once. perch
+  remembers what has run in `scentTrail`; once seen, a missing container is a hiss as before.
 
 ### 4.4 pounce (filesystem)
 
