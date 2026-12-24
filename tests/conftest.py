@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-FLEET_COMMIT = "97f56ce17d24a45f87468585ca70f8df2cd4d24d"
+FLEET_COMMIT = "31954ba3f51fdd613fe137f88889b567fa68b9eb"
 
 
 def git(repo: Path, *args: str) -> str:
@@ -48,6 +48,23 @@ def fleetTree(fleetRepo):
     tree = CatTree(fleetRepo)
     tree.fleet()
     return tree
+
+
+@pytest.fixture(scope="session")
+def sleeperTree(tmp_path_factory):
+    """A small fleet with a node that sleeps and the timer that wakes it, as the fleet had until roastery left it
+    (2026-11-16). The pinned repo has neither any more; the rules stay tested for the day a sleeper returns."""
+    from perch.catTree import CatTree
+
+    web = "services:\n  {0}:\n    image: x/{0}:1\n    container_name: {0}\n"
+    files = {
+        "nodes/grinder/node.conf": "# grinder: automation.\nAPPS=(n8n)\n",
+        "nodes/roastery/node.conf": "# roastery: the workstation.\nAPPS=(immich-ml)\n",
+        "stacks/automation/n8n/docker-compose.yml": web.format("n8n"),
+        "stacks/ai/immich-ml/docker-compose.yml": web.format("immich-machine-learning"),
+        "stacks/backup/restic/purrbrews-wake-roastery.timer": "[Timer]\nOnCalendar=*-*-* 01:25:00\n",
+    }
+    return CatTree(makeRepo(tmp_path_factory.mktemp("sleeper") / "r", files))
 
 
 class FakeClock:

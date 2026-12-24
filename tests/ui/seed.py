@@ -43,8 +43,8 @@ LONG_ENDPOINT_KEY = f"apps_{LONG_ENDPOINT}"
 
 # events from senses that arrive in later milestones (the trail page needs rows to show)
 samples = [
-    (0.4, "pounce", "app:percolator/paperless", B.earTwitch, "2 files dropped into consume/", None),
-    (0.9, "whiskers", "app:mochaPot/homeassistant", B.earTwitch, 'automation "morning lights" ran', None),
+    (0.4, "pounce", "app:grinder/paperless", B.earTwitch, "2 files dropped into consume/", None),
+    (0.9, "whiskers", "app:cellar/homeassistant", B.earTwitch, 'automation "morning lights" ran', None),
     (3.0, "groom", "app:cellar/komodo", B.slowBlink, "freshness: every copy under 26 h", None),
     (5.5, "glare", "app:percolator/vaultwarden", B.slowBlink, "back: 200 · was down 3 min 30 s", "L6"),
     (5.6, "glare", "app:percolator/vaultwarden", B.hiss, "502 for 3 checks", "L6"),
@@ -101,10 +101,9 @@ def look(cycles):
 look(8)  # four quiet minutes
 outside = Clock(now - timedelta(minutes=30))  # glare, disks and binocs read fakes of Gatus, Scrutiny and the rest
 fake.exit("grinder", "n8n", 137)  # the incident
-fake.crashloop("grinder", "traccar")
+fake.crashloop("mochaPot", "traccar")
 fake.vitals("grinder", cpu=63.0, mem=91.0)
 fake.vitals("cellar", disk=88.0)
-fake.nodeDown("roastery")  # asleep, or a hiss, depending on the hour the check runs
 fake.add("grinder", "stray-test", project=None)
 look(8)
 # meow reads what purr wrote into litters (no push channel is set here: the Alerts card still lists them)

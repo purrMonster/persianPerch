@@ -102,7 +102,7 @@ EVERY_LINUX = (
 )
 BY_NODE = {
     "cellar": (Watch("/srv/dumps", "earTwitch", "a dump arrived"),),
-    "percolator": (Watch("/srv/data/paperless/consume", "earTwitch", "a document dropped"),),
+    "grinder": (Watch("/srv/data/paperless/consume", "earTwitch", "a document dropped"),),
 }
 ROASTERY = (Watch("C:\\purrbrews\\restic\\snapshots", "earTwitch", "a new snapshot arrived"),)
 

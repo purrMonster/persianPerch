@@ -1,6 +1,6 @@
-"""perch's app folder as it is in the pinned fleet repo (``stacks/cellar/persian-perch/``, merged there from
-integration/ in October 2026), checked against persianPerch's own settings (secrets.env, perch/settings.py,
-kitten), and ROLLOUT.md against the fleet commit it names. Until 2026-10-14 these tests read integration/'s copy
+"""perch's app folder as it is in the pinned fleet repo (``stacks/fleet-management/persian-perch/``,
+merged there from integration/ in October 2026), checked against persianPerch's own settings (secrets.env,
+perch/settings.py, kitten), and ROLLOUT.md against the fleet commit it names. Until 2026-10-14 these tests read integration/'s copy
 and patches; reading the fleet's own files instead means a change on either side that breaks the other fails here.
 Nothing here touches a node or the network. The install scripts are separate steps of scripts/test.ps1."""
 
@@ -19,7 +19,7 @@ from perch.settings import NODES
 
 INTEG = ROOT / "integration"
 FLEET = Path(os.environ.get("PERCH_TEST_FLEET_REPO", ROOT / ".cache" / "purrbrews-containers"))  # as conftest's
-APP = FLEET / "stacks" / "cellar" / "persian-perch"
+APP = FLEET / "stacks" / "fleet-management" / "persian-perch"
 COMPOSE = APP / "docker-compose.yml"
 ROLLOUT = (INTEG / "ROLLOUT.md").read_text(encoding="utf-8")
 # The fleet commit the guide says it was checked against. The guide's paths are read there, not at the test pin, so
@@ -169,8 +169,8 @@ def test_compose_runs_perch_the_way_the_design_budgets_it():
     assert svc["mem_limit"] == "300m"
     assert "healthcheck" in svc and "/healthz" in " ".join(svc["healthcheck"]["test"])
     nets = compose()["networks"]["default"]
-    assert nets == {"name": "cellar_net", "external": True}
-    assert "networks" not in svc  # it joins the default network, which is cellar_net
+    assert nets == {"name": "proxy", "external": True}
+    assert "networks" not in svc  # it joins the default network, which is proxy on every node
     assert "/opt/purrbrews:/opt/purrbrews:ro" in svc["volumes"]
     assert "./config/whiskers.yml:/config/whiskers.yml:ro" in svc["volumes"]
 
@@ -189,7 +189,7 @@ def test_compose_runs_a_released_image_pinned_by_tag_and_digest_and_never_builds
     assert set(digest) != {"0"}  # the placeholder of the retired fleet-ghcr-image.patch
     assert f"## [{version}]" in (ROOT / "CHANGELOG.md").read_text()
     # the files a deploy reads; dated runbook entries may still name it
-    grep = ["git", "-C", str(fleetRepo), "grep", "-n", "PERSIAN_PERCH_REF", "--", "stacks", "fleet.json", "init"]
+    grep = ["git", "-C", str(fleetRepo), "grep", "-n", "PERSIAN_PERCH_REF", "--", "stacks", "nodes", "fleet.json"]
     left = subprocess.run(grep, capture_output=True, text=True, check=False)
     assert left.stdout == ""  # nothing in the fleet still asks for a ref to build
 
@@ -238,11 +238,11 @@ def test_three_routers_one_behind_authelia_and_two_that_say_why_they_are_not():
         assert lab[f"traefik.http.routers.{router}.tls.certresolver"] == "cloudflare"
 
 
-def test_the_kitten_router_admits_exactly_the_fleet_nodes_including_roastery(fleetRepo):
+def test_the_kitten_router_admits_exactly_the_fleet_nodes(fleetRepo):
     allow = labels()["traefik.http.middlewares.perch-nodes.ipallowlist.sourcerange"]
     used = re.findall(r"\$\{([A-Z_]+)\}", allow)
     assert sorted(used) == sorted(k for k in fleetEnv(fleetRepo) if k.endswith("_LAN_IP"))
-    assert "ROASTERY_LAN_IP" in used and allow.count(",") == len(used) - 1
+    assert len(used) == 5 and allow.count(",") == len(used) - 1
 
 
 def test_the_ack_router_is_rate_limited_to_ten_a_minute():
@@ -269,7 +269,7 @@ def test_the_routes_become_dns_records_by_the_fleets_own_generator(fleetRepo):
             assert "Host(" not in line or dns.HOST.findall(line), f"unsupported Host rule: {line.strip()}"
             found |= set(dns.HOST.findall(line))
     assert found == {"perch"}
-    sieve = (fleetRepo / "stacks" / "sieve" / "traefik" / "dynamic" / "sieve.yml").read_text()
+    sieve = (fleetRepo / "stacks" / "network" / "traefik-edge" / "dynamic" / "sieve.yml").read_text()
     assert 'gatus-api.{{ env "DOMAIN" }}' in sieve
 
 

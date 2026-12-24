@@ -31,6 +31,22 @@ class Attention:
     href: str | None
 
 
+def departed(states: dict[str, State], fleet: Fleet) -> list[str]:
+    """Subjects of a node, or of an app on a node, that the fleet repo no longer has (roastery left the fleet;
+    Home Assistant moved from mochaPot to cellar). Nothing judges them any more, so their last level would
+    stand, and be pushed, for ever. Containers of a node still in the fleet are purr's to tidy."""
+    gone = []
+    for subject in states:
+        kind, _, rest = subject.partition(":")
+        if kind not in ("node", "app", "container", "kitten", "groom"):
+            continue
+        name, _, app = rest.partition("/")
+        node = fleet.node(name)
+        if node is None or (kind == "app" and node.app(app) is None):
+            gone.append(subject)
+    return gone
+
+
 class Status:
     def __init__(self, fleet: Fleet, trail: ScentTrail) -> None:
         self.fleet = fleet

@@ -1,4 +1,4 @@
-"""rhythms: collector misses (design plan 3.4), roastery's sleep window (05 plan C5) and
+"""rhythms: collector misses (design plan 3.4), a sleeper's wake window (05 plan C5) and
 the timers' OnCalendar lines (C4), against the pinned fleet repo."""
 
 from datetime import UTC, datetime, time, timedelta
@@ -8,11 +8,11 @@ import pytest
 
 from perch.bodyLanguage import BodyLanguage as B
 from perch.rhythms import (
-    ROASTERY_STAY_UP_DEFAULT,
-    ROASTERY_WAKE_DEFAULT,
     OnCalendar,
     Rhythm,
     SleepWindow,
+    asleepTitle,
+    mustAnswer,
     sleepWindowFromRepo,
 )
 
@@ -90,18 +90,16 @@ def test_every_timer_in_the_pinned_repo_parses(fleetRepo):
     # an exact set: a timer that appears with a form we don't parse must fail here, not at M2
     assert set(seen) == {
         "purrbrews-backup@.timer",  # nightly, every node, 01:30 (+ up to 5 min)
-        "purrbrews-wake-roastery.timer",  # 01:25
         "purrbrews-backup-store.timer",  # 02:30
         "drive-sync.timer",  # 03:30
         "restic-prune.timer",  # Sundays 03:00
         "purrbrews-backup-verify.timer",  # 1st of the month 04:30
         "purrbrews-backup-check.timer",  # 06:00
     }
-    assert seen["purrbrews-wake-roastery.timer"].time == time(1, 25)
     assert seen["purrbrews-backup-verify.timer"].day == 1
 
 
-# -- roastery's sleep window --------------------------------------------------
+# -- a sleeper's wake window ---------------------------------------------------
 
 
 def window(**kw):
@@ -150,43 +148,27 @@ def test_next_wake():
     assert w.nextWake(ist(2, 0)) == ist(1, 25, day=30)  # already awake today: the next one is tomorrow's
 
 
-def test_window_from_the_pinned_repo(fleetRepo):
-    from perch.catTree import CatTree
-
-    tree = CatTree(fleetRepo)
-    found = sleepWindowFromRepo(tree, tree.fleet(), IST)
-    assert found.wake == time(1, 25) and found.stayUp == timedelta(minutes=180)
-    assert found.source == "repo"
+def test_window_from_the_repos_wake_timer(sleeperTree):
+    found = sleepWindowFromRepo(sleeperTree, sleeperTree.fleet(), IST)
+    assert found == window()  # 01:25 for three hours, ten minutes to settle
 
 
-def test_window_defaults_when_the_repo_is_silent(tmp_path):
+def test_the_pinned_repo_wakes_nobody_so_a_sleeper_is_never_expected(fleetTree):
+    """roastery left the fleet on 2026-11-16 and its wake timer with it: no guessed hour, no nightly hiss."""
+    found = sleepWindowFromRepo(fleetTree, fleetTree.fleet(), IST)
+    assert found is None
+    assert not any(mustAnswer(found, ist(hour, 40)) for hour in range(24))
+    assert asleepTitle(found, ist(2, 0)) == "asleep, as expected"
+
+
+def test_a_wake_timer_perch_cannot_read_is_no_window(tmp_path):
     from conftest import makeRepo
 
     from perch.catTree import CatTree
 
-    repo = makeRepo(tmp_path / "r", {"stacks/sieve/node.conf": "APPS=(a)\n", "stacks/sieve/a/README.md": "x"})
-    tree = CatTree(repo)
-    found = sleepWindowFromRepo(tree, tree.fleet(), IST)
-    assert (found.wake, found.stayUp, found.source) == (ROASTERY_WAKE_DEFAULT, ROASTERY_STAY_UP_DEFAULT, "default")
-
-
-def test_window_ignores_a_timer_it_cannot_read(tmp_path):
-    from conftest import makeRepo
-
-    from perch.catTree import CatTree
-
-    repo = makeRepo(
-        tmp_path / "r",
-        {
-            "stacks/sieve/node.conf": "APPS=(a)\n",
-            "stacks/cellar/node.conf": "APPS=()\n",
-            "stacks/cellar/restic/purrbrews-wake-roastery.timer": "[Timer]\nOnCalendar=hourly\n",
-            "stacks/roastery/node.conf": "APPS=()\n",
-            "stacks/roastery/backup-target/setup.ps1": "param([int]$UnattendedSleepMinutes = 45,)\n",
-        },
-    )
-    tree = CatTree(repo)
-    found = sleepWindowFromRepo(tree, tree.fleet(), IST)
-    # a timer it can't parse falls back to the default wake; the readable length is still used
-    assert found.wake == ROASTERY_WAKE_DEFAULT and found.stayUp == timedelta(minutes=45)
-    assert found.source == "repo+default"
+    files = {
+        "nodes/roastery/node.conf": "APPS=()\n",
+        "stacks/backup/restic/purrbrews-wake-roastery.timer": "[Timer]\nOnCalendar=hourly\n",
+    }
+    tree = CatTree(makeRepo(tmp_path / "r", files))
+    assert sleepWindowFromRepo(tree, tree.fleet(), IST) is None

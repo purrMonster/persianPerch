@@ -71,13 +71,17 @@ Built on every refresh from the repo checkout at `/opt/purrbrews` (tracked files
 
 ```
 fleet
-├── node: sieve        ← stacks/sieve/node.conf  (APPS order, role line from README)
-│   ├── app: pihole    ← stacks/sieve/pihole/    (docker-compose.yml, backup, firewall, data-dirs, README)
+├── node: sieve        ← nodes/sieve/node.conf     (APPS order, TOOLS, BACKUP_HUB, role line from its first comment)
+│   ├── app: pihole    ← stacks/network/pihole/    (docker-compose.yml, backup, firewall, data-dirs, README)
 │   └── …
-├── node: roastery     ← stacks/roastery/ (Windows; purr via Komodo periphery only)
 ├── docs               ← README.md, runbook.md, docs/*.md
 └── groom              ← every node's `backup` files → the expected backup jobs
 ```
+
+*Changed 2026-12-24:* the fleet's layout since its commit `b6b923a` (2026-11-16) is one folder per app,
+`stacks/<group>/<app>`, whichever node runs it, and one per node, `nodes/<node>`. A checkout with no
+`nodes/<node>/node.conf` is an error on the page and in `/healthz`, not an empty fleet. A node or app that
+leaves the repo is forgotten (its events stay).
 
 Every node/app has a stable id: `node:percolator`, `app:percolator/authelia`,
 `job:groom/percolator/nightly`, `path:cellar:/srv/dumps`.
@@ -111,7 +115,7 @@ Every watched thing declares when it's next expected. Missing it is an event:
 | groom nightly per node | daily 01:30 | +45 min | +3 h |
 | groom store (cellar) | daily 02:30 | +45 min | +3 h |
 | groom Drive sync | daily 03:30 | +2 h | +8 h |
-| groom wake-roastery, morning check, restic prune, restore check (M2 addendum) | from the repo's timers: 01:25, 06:00, Sun 03:00, the 1st 04:30 | +45 min, +1 h, +3 h, +3 h | +3 h, +3 h, +12 h, +12 h |
+| groom wake-roastery (retired with roastery, 2026-11-16), morning check, restic prune, restore check (M2 addendum) | from the repo's timers: 01:25, 06:00, Sun 03:00, the 1st 04:30 | +45 min, +1 h, +3 h, +3 h | +3 h, +3 h, +12 h, +12 h |
 | purr collector | every 30 s | 3 misses | 10 misses |
 | kitten heartbeat | every 60 s | 3 min | 10 min |
 | glare check | per Gatus interval | 2 fails | 5 fails |
@@ -152,8 +156,9 @@ from (found in M1). It stays one SQLite file, not a time-series database (§2.3 
 - **Every 30 s.** No Docker socket, no docker group, no SSH.
 - **Rules:** container `exited`/`unhealthy` → hiss; restart count up → tailFlick (3 in
   15 min → hiss); disk > 85 % → tailFlick, > 95 % → hiss; node not reporting → hiss.
-- **roastery** is watched too (its periphery), but marked *sleeps*: unreachable between
-  its wake windows is slowBlink, not hiss.
+- A node in `PERCH_SLEEPERS` is watched too, but marked *sleeps*: unreachable between its wake windows is
+  slowBlink, not hiss. The window comes from a wake timer in the fleet repo; with no such timer (since roastery left
+  the fleet, 2026-11-16) a sleeper's silence is never a hiss.
 
 ### 4.2 groom (backups)
 
@@ -195,7 +200,7 @@ from (found in M1). It stays one SQLite file, not a time-series database (§2.3 
 | Node | Path | Why | Event |
 |---|---|---|---|
 | cellar | `/srv/dumps/*/` | a node's dumps arrived | earTwitch; none by 03:00 → handled by groom |
-| percolator | `/srv/data/paperless/consume/` | a document dropped | earTwitch |
+| grinder (percolator until 2026-11-23) | `/srv/data/paperless/consume/` | a document dropped | earTwitch |
 | every node | `/etc/purrbrews/` | settings changed | tailFlick on the page and trail; **morning digest only, never an immediate push** (owner, 2026-10-03: only he changes these files, and perch can't tell a deploy from a surprise) |
 | every node | `/opt/purrbrews/.git/HEAD`, `refs/heads/main`, `packed-refs` | the checkout moved: a reviewed deploy (`checkout --detach`, fleet 2026-10-12) or a pull | earTwitch, with the commit subject |
 
@@ -309,6 +314,6 @@ the live scentTrail. Four primary views, each with a mockup:
 ## 9. Fit with purrbrews-containers
 
 persianPerch is its **own repo**. It lands in the fleet the usual way later:
-`stacks/cellar/persian-perch/` (compose, `secrets.conf`, `backup`, `firewall`,
+`stacks/fleet-management/persian-perch/` (compose, `secrets.conf`, `backup`, `firewall`,
 `data-dirs`) and a `kitten` unit shipped by `init`/`_lib`. Nothing in this plan requires
 changing the fleet repo until the dev plan's integration phase.

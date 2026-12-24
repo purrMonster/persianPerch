@@ -42,8 +42,48 @@ changes can be made later without re-deriving the reasoning. How to write entrie
 - [ ] M6: `inotify-tools`, `git` and the `kitten` user's read access on the nodes; the Traefik router must not buffer `/trail/stream`; `PERCH_WHISKERS_*` and the entity list on cellar; drill the non-admin Home Assistant user (M5 entry)
 - [x] M6-prep (2026-10-03): `integration/` + `ROLLOUT.md`, the two M5 decisions, fleet re-pinned to `922164a`, gate green (M6 entry; pull request to open)
 - [x] Owner: review and merge the M6 pull request (M6 entry): PR #7, `4a84a45`, 2026-10-04
+- [ ] Owner to decide: an app in a node's `APPS` that was never started is a hiss, "not found". Nine are optional in `fleet.json`, three of them set aside on mochaPot (2026-12-24 layout entry). Settle it before the first deploy
 - [ ] When fastapi is next bumped: check whether it imports `opentelemetry.logs`, then raise or drop the `opentelemetry-api` pin (agent; 2026-12-24 entry)
 - [ ] Owner: work through `integration/ROLLOUT.md` (rewritten 2026-10-14 for the rebuilt fleet): the deploy and the drills are the owner's. Brought up to date 2026-12-24 for the new fleet layout; it needs a new perch release first, step B0 (2026-12-24 entry)
+
+---
+
+## 2026-12-24 — perch reads the rebuilt fleet; roastery's absence is no hiss
+
+**Context.** The owner started this from a setup card. Fleet commit `b6b923a` (2026-11-16) moved apps to
+`stacks/<group>/<app>` and machines to `nodes/<node>`, and roastery left the fleet. perch still looked for
+`stacks/<node>/node.conf`, so it showed a calm fleet of no nodes. The released 0.1.0 image has this fault.
+
+**Decided.**
+- **Only the new layout is read.** Reading both would keep dead code for a layout no node runs. A checkout without any
+  `nodes/<node>/node.conf` is now an error (503 page, `/healthz` not ok), because an empty fleet looks healthy.
+- **What the fleet repo no longer has is forgotten, not judged:** a node, an app that moved, a retired backup job. Its
+  last level would otherwise stand, and be pushed, for ever. The events stay. This holds even while roastery's kitten
+  token is set, which the fleet still makes.
+- **A sleeper has a wake window only if the repo has its wake timer.** The old code fell back to 01:25, which would be a
+  hiss every night. The rule stays, tested on a small made-up fleet, in case a sleeper returns.
+- **The hub's jobs belong to the node with `BACKUP_HUB=true`**, because every node now lists `restic` in its `TOOLS`.
+- **`codeberg.org` (forgejo's registry) is not read** for newer releases: a fourth outside service is the owner's call
+  (ADR 0007). It is counted as "can't be compared".
+
+**Done.** `catTree`, `rhythms`, `rollup` (`departed`), `groom`, `purr`; the page's wording for `TOOLS` ("Host-side
+tools"); kitten's Paperless watch moved to grinder; `secrets.env`, CLAUDE.md and docs 02, 03 and 05 follow the fleet.
+The pin moved from `97f56ce` to `31954ba` in `tests/conftest.py`, `ci.yml`, `scripts/test.ps1` and docs/05. This branch
+contains the two other pull requests of today (#15 opentelemetry, #16 ROLLOUT.md): its tests need both.
+
+**Verified** (cloud workspace, Python 3.12, fleet at `31954ba`, with #15 and #16 merged in).
+- pytest, every file, in four parallel parts: all pass (`test_fleetStack.py` re-run after a merge conflict in its
+  docstring). kitten's unittest: 45 run, OK, 3 skipped (no `inotify-tools`). `ruff check .`: clean.
+- The service started on the pinned checkout: `/tree` says "5 nodes and 67 apps", `/healthz` ok, `/tree/roastery` 404.
+- web-design-guidelines read against the four changed templates (wording and one link hidden when there is no folder):
+  no new finding. The Playwright checks in `tests/ui` were not run.
+
+**Not done / next.**
+- [ ] Owner: merge #15, then #16, then this one (merge commits), then tag the next release: cellar needs it
+- [ ] Owner: decide the never-started apps (Backlog). perch would push a real hiss for each on its first minutes
+- `stacks/backup/nfs` is in no `node.conf`, so catTree doesn't show it
+
+— Claude (Claude Code, cloud session, claude-opus-5-6), for the owner
 
 ---
 

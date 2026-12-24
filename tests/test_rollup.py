@@ -48,7 +48,7 @@ def test_one_hissing_app_hisses_its_node_and_the_fleet_only(fleet, trail):
     status = Status(fleet, trail)
     assert status.app("grinder", "n8n") is B.hiss
     assert status.node("grinder") is B.hiss and status.fleetLevel() is B.hiss
-    for other in ("sieve", "percolator", "cellar", "mochaPot", "roastery"):
+    for other in ("sieve", "percolator", "cellar", "mochaPot"):
         assert status.node(other) is B.slowBlink, other
     assert status.app("grinder", "traefik") is B.slowBlink
 
@@ -83,8 +83,8 @@ def test_collectors_count_toward_the_fleet_but_no_node(fleet, trail):
 def test_up_counts_are_apps_that_are_not_failing(fleet, trail):
     everythingOk(fleet, trail)
     trail.setState("app:grinder/n8n", B.hiss)
-    trail.setState("app:grinder/traccar", B.tailFlick)
-    trail.setState("app:grinder/esphome", B.earTwitch)
+    trail.setState("app:grinder/litellm", B.tailFlick)
+    trail.setState("app:grinder/paperless", B.earTwitch)
     trail.setState("app:grinder/openwebui", B.unknown)
     total = len(fleet.node("grinder").apps)
     assert Status(fleet, trail).upCount("grinder") == (total - 3, total)  # earTwitch is still up
@@ -92,7 +92,7 @@ def test_up_counts_are_apps_that_are_not_failing(fleet, trail):
 
 def test_attention_lists_what_needs_a_look_worst_first(fleet, trail, clock):
     everythingOk(fleet, trail)
-    trail.setState("app:grinder/traccar", B.tailFlick, title="restarting")
+    trail.setState("app:grinder/litellm", B.tailFlick, title="restarting")
     clock.advance(minutes=5)
     trail.setState("app:grinder/n8n", B.hiss, title="exited (137)")
     trail.setState("node:cellar", B.tailFlick, title="disk 88 % full")
@@ -101,7 +101,7 @@ def test_attention_lists_what_needs_a_look_worst_first(fleet, trail, clock):
     items = Status(fleet, trail).attention()
     assert [(i.label, i.level) for i in items] == [
         ("grinder/n8n", B.hiss),
-        ("grinder/traccar", B.tailFlick),
+        ("grinder/litellm", B.tailFlick),
         ("cellar", B.tailFlick),
     ]
     assert items[0].href == "/tree/grinder/n8n" and items[2].href == "/tree/cellar"
@@ -111,7 +111,7 @@ def test_attention_lists_what_needs_a_look_worst_first(fleet, trail, clock):
 def test_unknown_apps_of_a_node_are_counted_and_a_collector_row_names_itself(fleet, trail):
     everythingOk(fleet, trail)
     trail.setState("app:grinder/n8n", B.unknown)
-    trail.setState("app:grinder/traccar", B.unknown)
+    trail.setState("app:grinder/litellm", B.unknown)
     trail.setState("collector:purr", B.tailFlick, title="purr is late: no successful cycle for 2 min.")
     status = Status(fleet, trail)
     assert status.unknownApps("grinder") == 2 and status.unknownApps("sieve") == 0
@@ -122,8 +122,8 @@ def test_unknown_apps_of_a_node_are_counted_and_a_collector_row_names_itself(fle
 def test_node_note_is_the_one_line_a_node_card_shows(fleet, trail):
     everythingOk(fleet, trail)
     assert Status(fleet, trail).nodeNote("grinder") is None  # all well: nothing to say
-    trail.setState("app:grinder/traccar", B.tailFlick, title="is restarting (last exit code 1)")
-    assert Status(fleet, trail).nodeNote("grinder") == (B.tailFlick, "traccar is restarting (last exit code 1)")
+    trail.setState("app:grinder/litellm", B.tailFlick, title="is restarting (last exit code 1)")
+    assert Status(fleet, trail).nodeNote("grinder") == (B.tailFlick, "litellm is restarting (last exit code 1)")
     trail.setState("app:grinder/n8n", B.hiss, title="exited (code 137)")
     assert Status(fleet, trail).nodeNote("grinder") == (B.hiss, "n8n exited (code 137)")
     trail.setState("node:grinder", B.tailFlick, title="grinder: disk 88 % full")
@@ -132,24 +132,25 @@ def test_node_note_is_the_one_line_a_node_card_shows(fleet, trail):
     assert Status(fleet, trail).nodeNote("grinder") == (B.hiss, "grinder isn't answering")  # the node itself first
 
 
-def test_a_sleeping_node_says_so_in_its_note(fleet, trail):
+def test_a_sleeping_node_says_so_in_its_note(sleeperTree, trail):
+    fleet = sleeperTree.fleet()
     everythingOk(fleet, trail)
     trail.setState("node:roastery", B.slowBlink, title="asleep, as expected (wakes 01:25)", detail={"mode": "asleep"})
     assert Status(fleet, trail).nodeNote("roastery") == (B.slowBlink, "asleep, as expected (wakes 01:25)")
 
 
 def test_containers_of_an_app_and_strays(fleet, trail):
-    trail.setState("container:grinder/karakeep", B.slowBlink, detail={"app": "karakeep"})
-    trail.setState("container:grinder/karakeep-chrome", B.hiss, detail={"app": "karakeep"})
-    trail.setState("container:grinder/n8n", B.slowBlink, detail={"app": "n8n"})
-    trail.setState("container:grinder/stray-test", B.slowBlink, detail={"stray": True})
+    trail.setState("container:mochaPot/karakeep", B.slowBlink, detail={"app": "karakeep"})
+    trail.setState("container:mochaPot/karakeep-chrome", B.hiss, detail={"app": "karakeep"})
+    trail.setState("container:mochaPot/traefik", B.slowBlink, detail={"app": "traefik"})
+    trail.setState("container:mochaPot/stray-test", B.slowBlink, detail={"stray": True})
     status = Status(fleet, trail)
-    app = fleet.node("grinder").app("karakeep")
-    assert [s.subject for s in status.containers("grinder", app)] == [
-        "container:grinder/karakeep",
-        "container:grinder/karakeep-chrome",
+    app = fleet.node("mochaPot").app("karakeep")
+    assert [s.subject for s in status.containers("mochaPot", app)] == [
+        "container:mochaPot/karakeep",
+        "container:mochaPot/karakeep-chrome",
     ]  # in compose order, and only this app's
-    assert [s.subject for s in status.strays("grinder")] == ["container:grinder/stray-test"]
+    assert [s.subject for s in status.strays("mochaPot")] == ["container:mochaPot/stray-test"]
 
 
 def test_an_app_without_a_compose_file_is_not_watched(tmp_path, clock):
@@ -158,9 +159,9 @@ def test_an_app_without_a_compose_file_is_not_watched(tmp_path, clock):
     repo = makeRepo(
         tmp_path / "r",
         {
-            "stacks/sieve/node.conf": "APPS=(web notes)\n",
-            "stacks/sieve/web/docker-compose.yml": "services:\n  web:\n    image: x/web:1\n    container_name: web\n",
-            "stacks/sieve/notes/README.md": "just notes, no containers\n",
+            "nodes/sieve/node.conf": "APPS=(web notes)\n",
+            "stacks/apps/web/docker-compose.yml": "services:\n  web:\n    image: x/web:1\n    container_name: web\n",
+            "stacks/apps/notes/README.md": "just notes, no containers\n",
         },
     )
     fleet = CatTree(repo).fleet()

@@ -4,7 +4,7 @@
 {%- set boxes = status.containers(node.name, app) %}
 <div class="pagehead" style="margin-bottom:0">
   <div><h1 translate="no">{{ app.name }}</h1><div class="muted">{{ app.summary or 'No README summary.' }}</div></div>
-  <div class="row" style="flex-wrap:wrap">{{ badge(lv, lv.value ~ (' for ' ~ (st.since|ago) if st and lv != BodyLanguage.unknown else '')) }}{% if not app.inApps %}<span class="chip static" title="a folder in stacks/{{ node.name }}/ that node.conf's APPS doesn't list">not in node.conf</span>{% endif %}<a class="chip" href="https://github.com/purrMonster/purrbrews-containers/tree/{{ fleet.commit }}/{{ app.path }}" rel="noopener">GitHub <span aria-hidden="true">↗</span></a></div>
+  <div class="row" style="flex-wrap:wrap">{{ badge(lv, lv.value ~ (' for ' ~ (st.since|ago) if st and lv != BodyLanguage.unknown else '')) }}{% if not app.inApps %}<span class="chip static" title="node.conf lists it under TOOLS: set up on the host, not a container">host-side tool</span>{% endif %}{% if app.path %}<a class="chip" href="https://github.com/purrMonster/purrbrews-containers/tree/{{ fleet.commit }}/{{ app.path }}" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>{% endif %}</div>
 </div>
 {%- if st and st.bodyLanguage.rank >= BodyLanguage.tailFlick.rank %}{{ note(st.bodyLanguage, st.title) }}{% endif %}
 <p class="muted small" style="margin:16px 0 20px">Backups run per node, not per app: the last run shown is <span class="mono" translate="no">{{ node.name }}</span>'s nightly.</p>

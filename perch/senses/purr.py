@@ -10,7 +10,8 @@ Rules (design plan 4.1), and the decisions the plan leaves open (runbook 2026-10
 - exited, dead, unhealthy or missing container -> hiss; restarting, created, paused ->
   tailFlick; restarted -> tailFlick, three restarts in 15 minutes -> hiss;
 - disk over 85 % -> tailFlick, over 95 % -> hiss; a node Komodo can't reach -> hiss,
-  except roastery outside its wake window, which is asleep, as expected (05 plan C5);
+  except a sleeper outside its wake window, which is asleep, as expected (05 plan C5);
+- a node or app the fleet repo no longer has is forgotten, not judged: only its history stays;
 - **a hiss must be seen on two consecutive cycles** (60 s at the default rhythm) before
   it is written: a redeploy or a Komodo blip must not page anyone ("no false hiss", dev
   plan M6). A restart loop is already confirmed by its count and isn't held back;
@@ -30,8 +31,8 @@ from zoneinfo import ZoneInfo
 from ..bodyLanguage import BodyLanguage as B
 from ..bodyLanguage import worstOf
 from ..catTree import App, CatTree, Fleet, Node
-from ..rhythms import Rhythm, SleepWindow, sleepWindowFromRepo
-from ..rollup import Status
+from ..rhythms import Rhythm, SleepWindow, asleepTitle, mustAnswer, sleepWindowFromRepo
+from ..rollup import Status, departed
 from ..scentTrail import ScentTrail, State
 from ..vitals import Vitals
 from ..words import duration, ordinal
@@ -52,7 +53,7 @@ class _Cycle:
 
     now: datetime
     snap: KomodoSnapshot
-    window: SleepWindow
+    window: SleepWindow | None  # None: the repo wakes no sleeper
     prev: dict[str, State]
 
 
@@ -151,6 +152,7 @@ class Purr:
     async def cycle(self) -> None:
         now = self.clock()
         fleet, window = await asyncio.to_thread(self._fleetAndWindow)
+        self.trail.forget(departed(self.trail.states(), fleet))
         try:
             snap = await self.komodo.snapshot(now)
         except KomodoError:
@@ -162,9 +164,9 @@ class Purr:
         for node in fleet.nodes:
             self._node(node, servers.get(node.name.lower()), cy)
 
-    def _fleetAndWindow(self) -> tuple[Fleet, SleepWindow]:
+    def _fleetAndWindow(self) -> tuple[Fleet, SleepWindow | None]:
         fleet = self.tree.fleet()
-        if self._window is None or fleet.commit != self._windowCommit:
+        if fleet.commit != self._windowCommit:
             self._window = sleepWindowFromRepo(self.tree, fleet, self.tz)
             self._windowCommit = fleet.commit
         return fleet, self._window
@@ -235,7 +237,7 @@ class Purr:
 
         if server.state == "notok":
             sleeper = node.name.lower() in self.sleepers
-            if sleeper and not cy.window.mustAnswer(cy.now):
+            if sleeper and not mustAnswer(cy.window, cy.now):
                 self._streak(key, False)
                 self._asleep(node, watched, cy)
                 return
@@ -286,14 +288,11 @@ class Purr:
         self._write(node.id, level, title, detail, cy)
 
     def _asleep(self, node: Node, watched: list[App], cy: _Cycle) -> None:
-        wakes = cy.window.nextWake(cy.now).astimezone(self.tz)
-        title = (
-            "waking up for the nightly backups"
-            if cy.window.expectedUp(cy.now)
-            else f"asleep, as expected (wakes {wakes:%H:%M})"
-        )
+        waking = cy.window is not None and cy.window.expectedUp(cy.now)
+        title = "waking up for the nightly backups" if waking else asleepTitle(cy.window, cy.now)
+        wakes = cy.window.nextWake(cy.now).isoformat() if cy.window else None
         self._announce(node.id, node.name, B.slowBlink, "", cy=cy)
-        self._write(node.id, B.slowBlink, title, {"mode": "asleep", "nextWake": wakes.isoformat()}, cy)
+        self._write(node.id, B.slowBlink, title, {"mode": "asleep", "nextWake": wakes}, cy)
         for app in watched:
             self._write(app.id, B.slowBlink, f"{node.name} is asleep (expected)", None, cy)
         self._blindContainers(node, "can't see: " + title, cy)

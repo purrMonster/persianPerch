@@ -45,7 +45,7 @@ def world(fleetTree, tmp_path):
 
 
 def night(groom, *, skip=()):
-    """A good night: every node's nightly, then cellar's wake, store and Drive, as the timers fire them."""
+    """A good night: every node's nightly, then cellar's store and Drive, as the timers fire them."""
     for node in BACKUP_NODES:
         if node not in skip:
             groom.ingest(node, None, [run(node, "nightly", at(1, 30, 29) + timedelta(seconds=40), minutes=22)])
@@ -53,7 +53,6 @@ def night(groom, *, skip=()):
         "cellar",
         None,
         [
-            run("cellar", "wake", at(1, 25), minutes=1),
             run("cellar", "store", at(2, 30), minutes=6),
             run("cellar", "drive", at(3, 30), minutes=25),
         ],
@@ -74,7 +73,7 @@ def test_jobs_come_from_the_repos_timers_not_from_the_code(jobs):
     assert jobs["cellar/store"].calendar.time == time(2, 30)
     assert jobs["cellar/drive"].calendar.time == time(3, 30)
     assert (jobs["cellar/drive"].late, jobs["cellar/drive"].missing) == (timedelta(hours=2), timedelta(hours=8))
-    assert jobs["cellar/wake"].calendar.time == time(1, 25) and jobs["cellar/check"].calendar.time == time(6, 0)
+    assert jobs["cellar/check"].calendar.time == time(6, 0)
     assert (
         jobs["cellar/prune"].calendar.weekday == 6 and jobs["cellar/verify"].calendar.day == 1
     )  # Sun 03:00, 1st 04:30
@@ -87,7 +86,7 @@ def test_backup_nodes_are_the_nodes_with_backup_files_and_roastery_has_none(jobs
     assert not [k for k in jobs if k.startswith("roastery/")]  # no groom jobs there (A5)
     assert jobs["grinder/nightly"].dumps  # grinder's postgres and n8n lines: dumps are taken there too
     assert {k for k in jobs if "/" in k and not k.endswith("/nightly")} == {
-        f"cellar/{j}" for j in ("wake", "store", "drive", "check", "prune", "verify")
+        f"cellar/{j}" for j in ("store", "drive", "check", "prune", "verify")
     }
 
 
@@ -100,8 +99,8 @@ def test_a_changed_timer_in_the_repo_moves_the_expectation(tmp_path, fleetRepo):
         tmp_path / "r",
         {
             "stacks/fleet.env": "SIEVE_LAN_IP=192.0.2.10\n",
-            "stacks/sieve/node.conf": "# sieve: net.\nAPPS=(ntfy)\n",
-            "stacks/sieve/ntfy/backup": "path /var/lib/ntfy\n",
+            "nodes/sieve/node.conf": "# sieve: net.\nAPPS=(ntfy)\n",
+            "stacks/monitoring/ntfy/backup": "path /var/lib/ntfy\n",
             "stacks/_lib/systemd/purrbrews-backup@.timer": "[Timer]\nOnCalendar=*-*-* 02:10:00\n",
         },
     )
@@ -118,8 +117,8 @@ def test_an_unreadable_timer_means_no_expectation_never_a_guess(tmp_path):
     repo = makeRepo(
         tmp_path / "r",
         {
-            "stacks/sieve/node.conf": "# sieve: net.\nAPPS=(ntfy)\n",
-            "stacks/sieve/ntfy/backup": "path /var/lib/ntfy\n",
+            "nodes/sieve/node.conf": "# sieve: net.\nAPPS=(ntfy)\n",
+            "stacks/monitoring/ntfy/backup": "path /var/lib/ntfy\n",
             "stacks/_lib/systemd/purrbrews-backup@.timer": "[Timer]\nOnCalendar=weekly\n",
         },
     )
@@ -141,7 +140,6 @@ def test_GATE_a_missing_record_hisses_only_its_own_cell_at_0430(world):
         "groom:percolator/nightly": B.slowBlink,
         "groom:cellar/nightly": B.slowBlink,
         "groom:mochaPot/nightly": B.slowBlink,
-        "groom:cellar/wake": B.slowBlink,
         "groom:cellar/store": B.slowBlink,
         "groom:cellar/drive": B.slowBlink,
     }
@@ -284,10 +282,10 @@ def test_heartbeat_late_after_3_minutes_and_missing_after_10(world):
     assert "kitten is back (was hiss)" in world.trail.events(subjectPrefix="kitten:sieve")[0].title
 
 
-def test_roastery_sleeping_outside_its_window_is_slowBlink_and_inside_it_is_not(fleetTree, tmp_path):
+def test_a_sleeper_outside_its_window_is_slowBlink_and_inside_it_is_not(sleeperTree, tmp_path):
     clock = FakeClock(at(18, 0, day=28))
     trail = ScentTrail(tmp_path / "t.db", clock=clock)
-    groom = Groom(trail, fleetTree, clock=clock, tz=IST, watched=["roastery"])
+    groom = Groom(trail, sleeperTree, clock=clock, tz=IST, watched=["roastery"])
     groom.step()
     groom.ingest("roastery", {"version": "0.1.0"}, [])
     clock.now = at(23, 0, day=28)  # five hours of silence, asleep
@@ -300,6 +298,24 @@ def test_roastery_sleeping_outside_its_window_is_slowBlink_and_inside_it_is_not(
     clock.now = at(1, 40)  # window open, settled, still nothing from it
     groom.evaluate(clock())
     assert trail.states()["kitten:roastery"].bodyLanguage is B.hiss
+    trail.close()
+
+
+def test_a_node_that_left_the_fleet_is_not_watched_even_with_its_token_set(fleetTree, tmp_path):
+    """The fleet still makes roastery's kitten token (2026-12-24) though roastery is gone: its silence, and a wake job
+    judged before the timer was retired, must not hiss on any night."""
+    clock = FakeClock(at(18, 0, day=28))
+    trail = ScentTrail(tmp_path / "t.db", clock=clock)
+    trail.setState("kitten:roastery", B.hiss, title="kitten is silent")
+    trail.setState("groom:cellar/wake", B.hiss, title="wake roastery: missing")
+    groom = Groom(trail, fleetTree, clock=clock, tz=IST, watched=[*BACKUP_NODES, "roastery"])
+    groom.ingest("roastery", {"version": "0.1.0"}, [])  # one last heartbeat from the workstation
+    for hours in range(24):
+        clock.now = at(18, 40, day=28) + timedelta(hours=hours)
+        groom.evaluate(clock())
+        assert not {"kitten:roastery", "groom:cellar/wake"} & set(trail.states())
+    assert groom.watchedNodes() == set(BACKUP_NODES)
+    assert not trail.events(subjectPrefix="kitten:roastery") and not trail.events(subjectPrefix="groom:cellar/wake")
     trail.close()
 
 

@@ -29,7 +29,8 @@ from zoneinfo import ZoneInfo
 
 from ..bodyLanguage import BodyLanguage as B
 from ..catTree import CatTree, CatTreeError, Fleet
-from ..rhythms import OnCalendar, Rhythm, SleepWindow, sleepWindowFromRepo
+from ..rhythms import OnCalendar, Rhythm, SleepWindow, asleepTitle, mustAnswer, sleepWindowFromRepo
+from ..rollup import departed
 from ..scentTrail import GroomRun, ScentTrail, State, isoUtc, parseUtc
 from ..words import duration
 
@@ -50,7 +51,9 @@ LABELS = {
     "verify": "restore check",
 }
 JOB_ORDER = tuple(LABELS)
-# The timer files in stacks/cellar/restic/ that make each cellar job (05 plan C3).
+# The timer files that make each of the backup hub's jobs (05 plan C3). The fleet retired the wake timer with
+# roastery (2026-11-16); the job stays known, because old records name it.
+TIMER_DIR = "stacks/backup/restic"
 TIMER_JOBS = {
     "purrbrews-wake-roastery.timer": "wake",
     "purrbrews-backup-store.timer": "store",
@@ -150,7 +153,7 @@ def parseRecord(data: object) -> GroomRun:
 
 @dataclass(frozen=True)
 class Job:
-    """One scheduled thing: a node's nightly backup, or one of cellar's jobs."""
+    """One scheduled thing: a node's nightly backup, or one of the backup hub's (cellar's) jobs."""
 
     node: str
     name: str
@@ -222,17 +225,17 @@ def expectedJobs(tree: CatTree, fleet: Fleet) -> list[Job]:
             late, missing = THRESHOLDS["nightly"]
             dumps = any(_DUMP_LINE.match(line) for line in lines)
             jobs.append(Job(node.name, "nightly", nightly, late, missing, NIGHTLY_TIMER, dumps))
-        for path in sorted(fleet.files):
-            parts = path.split("/")
-            if len(parts) == 4 and parts[1] == node.name and parts[2] == "restic" and parts[3] in TIMER_JOBS:
-                name = TIMER_JOBS[parts[3]]
-                try:
-                    calendar = _onCalendar(read(path))
-                except ValueError as exc:
-                    log.warning("no schedule for %s: %s: %s", name, path, exc)
-                    continue
-                late, missing = THRESHOLDS[name]
-                jobs.append(Job(node.name, name, calendar, late, missing, path))
+        for file, name in TIMER_JOBS.items() if node.backupHub else ():  # every node has restic, one runs the hub
+            path = f"{TIMER_DIR}/{file}"
+            if path not in fleet.files:
+                continue
+            try:
+                calendar = _onCalendar(read(path))
+            except ValueError as exc:
+                log.warning("no schedule for %s: %s: %s", name, path, exc)
+                continue
+            late, missing = THRESHOLDS[name]
+            jobs.append(Job(node.name, name, calendar, late, missing, path))
     order = {n.name: i for i, n in enumerate(fleet.nodes)}
     return sorted(jobs, key=lambda j: (order.get(j.node, 99), JOB_ORDER.index(j.name)))
 
@@ -335,7 +338,7 @@ class Groom:
         self.groomDir = groomDir
         self.sleepers = set(sleepers)
         self._jobs: tuple[str, list[Job]] | None = None
-        self._window: tuple[str, SleepWindow] | None = None
+        self._window: tuple[str, SleepWindow | None] | None = None
         self._read: dict[str, float] = {}
 
     # -- what is expected -------------------------------------------------------------------
@@ -346,20 +349,20 @@ class Groom:
             self._jobs = (fleet.commit, expectedJobs(self.tree, fleet))
         return self._jobs[1]
 
-    def watchedNodes(self) -> set[str]:
+    def watchedNodes(self, fleet: "Fleet | None" = None) -> set[str]:
         """Nodes whose records and heartbeat perch can receive: those with a kitten token, and cellar when
         its own records are mounted. Everything else isn't judged, so a node that isn't deployed yet
-        doesn't hiss for ever."""
+        doesn't hiss for ever; nor is one that left the fleet repo, even while its token is still set."""
         nodes = set(self.watched)
         if self.groomDir is not None and self.groomDir.is_dir():
             nodes.add("cellar")
-        return nodes
+        return nodes & {n.name for n in (fleet or self.tree.fleet()).nodes}
 
     def startedAt(self) -> datetime:
         """When groom first looked: nights before it aren't judged (a new deploy has no history)."""
         return parseUtc(self.trail.setMetaOnce("groomStartedAt", isoUtc(self.clock())))
 
-    def sleepWindow(self, fleet: Fleet) -> SleepWindow:
+    def sleepWindow(self, fleet: Fleet) -> SleepWindow | None:
         if self._window is None or self._window[0] != fleet.commit:
             self._window = (fleet.commit, sleepWindowFromRepo(self.tree, fleet, self.tz))
         return self._window[1]
@@ -516,7 +519,8 @@ class Groom:
         for run in runs:
             self.trail.addRun(run)
             stored.append(isoUtc(run.start))
-        if heartbeat is not None:
+        fleet = self.tree.fleet()
+        if heartbeat is not None and fleet.node(node) is not None:  # one that left the fleet is not judged
             stamps = heartbeat.get("stamps") if isinstance(heartbeat.get("stamps"), dict) else {}
             clean = {k: int(v) for k, v in stamps.items() if STAMP_NAME.match(str(k)) and isinstance(v, int)}
             subject = f"kitten:{node}"
@@ -534,7 +538,7 @@ class Groom:
                     "stamps": dict(list(clean.items())[:10]),
                 },
             )
-            self._judgeKitten(self.tree.fleet(), node, self.trail.states()[subject], now, was=before)
+            self._judgeKitten(fleet, node, self.trail.states()[subject], now, was=before)
         self.startedAt()
         self.evaluate(now)
         return stored
@@ -543,8 +547,11 @@ class Groom:
 
     def evaluate(self, now: datetime) -> None:
         fleet = self.tree.fleet()
-        watched = self.watchedNodes()
+        watched = self.watchedNodes(fleet)
         states = self.trail.states()
+        expected = {job.subject for job in self.jobs(fleet)}
+        retired = [s for s in states if s.startswith("groom:") and s not in expected]  # e.g. the wake timer
+        self.trail.forget({*departed(states, fleet), *retired})
         for job in self.jobs(fleet):
             if job.node in watched:
                 self._judgeJob(job, states.get(job.subject), now)
@@ -595,9 +602,9 @@ class Groom:
             }.get(level, f"heard {silent} ago")
             if level.rank >= B.tailFlick.rank and node in self.sleepers:
                 window = self.sleepWindow(fleet)
-                if not window.mustAnswer(now):
+                if not mustAnswer(window, now):
                     level = B.slowBlink
-                    title = f"asleep, as expected (wakes {window.nextWake(now).astimezone(self.tz).strftime('%H:%M')})"
+                    title = asleepTitle(window, now)
                     detail["mode"] = "asleep"
         self.trail.setState(
             subject, level, title=title, seenAt=now, expectedRhythm=HEARTBEAT.every, detail=detail or None

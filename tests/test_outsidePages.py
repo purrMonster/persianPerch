@@ -154,7 +154,9 @@ def test_the_outside_card_shows_tunnel_speedtest_and_releases(site):
     card = html[html.index('id="binocs"') :]
     assert "up, 12 ms" in card  # the tunnel is Gatus's own check
     assert "down 312.4 Mbit/s, up 41.2 Mbit/s, ping 9.4 ms" in card
-    assert "with a newer release" in card and "n8nio/n8n 2.42.6 is pinned, 99.0.0 is out" in card
+    (n8n,) = (r for a in site.tree.fleet().node("grinder").apps for r in a.images if r.startswith("n8nio/n8n:"))
+    pinned = n8n.partition("@")[0].rpartition(":")[2]
+    assert "with a newer release" in card and f"n8nio/n8n {pinned} is pinned, 99.0.0 is out" in card
     assert "Checked 0 s ago" in card
     assert "fleet: slowBlink" in html or "fleet: unknown" in html  # a notice never moves the fleet to earTwitch
     assert "fleet: earTwitch" not in html

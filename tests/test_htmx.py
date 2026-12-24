@@ -136,7 +136,7 @@ def test_the_overview_fragment_is_what_the_page_shows(live):
     live.look(3)
     page = live.get("/").text
     fragment = live.get("/live/overview").text
-    for sentence in ("Nothing needs a look.", "12/12", 'aria-label="grinder vitals"'):
+    for sentence in ("Nothing needs a look.", "17/17", 'aria-label="grinder vitals"'):
         assert sentence in page and sentence in fragment
 
 

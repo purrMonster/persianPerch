@@ -55,7 +55,7 @@ def test_GATE_n8n_exited_hisses_app_node_and_fleet_within_two_cycles_and_recover
     assert status.app("grinder", "n8n") is B.hiss
     assert status.node("grinder") is B.hiss
     assert status.fleetLevel() is B.hiss
-    for other in ("sieve", "percolator", "cellar", "mochaPot", "roastery"):
+    for other in ("sieve", "percolator", "cellar", "mochaPot"):
         assert status.node(other) is B.slowBlink, other
     assert w.state("app:grinder/n8n").title == "exited (code 137: killed, often out of memory)"
     assert w.state("container:grinder/n8n").detail["exitCode"] == 137
@@ -73,7 +73,16 @@ def test_GATE_n8n_exited_hisses_app_node_and_fleet_within_two_cycles_and_recover
     assert len(w.events()) == 2  # one hiss, one recovery: no more
 
 
-def test_GATE_roastery_asleep_outside_its_window_is_slowBlink_not_hiss(w):
+@pytest.fixture
+def sleepy(sleeperTree, tmp_path, clock):
+    """A fleet with a sleeper and its wake timer (the pinned one has neither since roastery left)."""
+    world = World(sleeperTree, tmp_path, clock)
+    yield world
+    world.close()
+
+
+def test_GATE_roastery_asleep_outside_its_window_is_slowBlink_not_hiss(sleepy):
+    w = sleepy
     w.cycle(2)
     w.fake.nodeDown("roastery")
     w.cycle(4)
@@ -87,7 +96,8 @@ def test_GATE_roastery_asleep_outside_its_window_is_slowBlink_not_hiss(w):
     assert w.events() == []
 
 
-def test_roastery_unreachable_inside_its_wake_window_is_hiss_once_it_had_time_to_wake(w, clock):
+def test_roastery_unreachable_inside_its_wake_window_is_hiss_once_it_had_time_to_wake(sleepy, clock):
+    w = sleepy
     clock.now = IN_WINDOW_WAKE
     w.cycle(2)  # 01:25: up
     w.fake.nodeDown("roastery")
@@ -104,7 +114,8 @@ def test_roastery_unreachable_inside_its_wake_window_is_hiss_once_it_had_time_to
     assert event.subject == "node:roastery" and event.bodyLanguage is B.hiss
 
 
-def test_roastery_back_after_a_hiss_is_announced_once(w, clock):
+def test_roastery_back_after_a_hiss_is_announced_once(sleepy, clock):
+    w = sleepy
     clock.now = IN_WINDOW_WAKE
     clock.advance(minutes=15)
     w.cycle(2)
@@ -115,6 +126,43 @@ def test_roastery_back_after_a_hiss_is_announced_once(w, clock):
     assert w.status().fleetLevel() is B.slowBlink
     assert [e.bodyLanguage for e in w.events("node:roastery")] == [B.hiss, B.slowBlink]
     assert w.events("node:roastery")[1].title.startswith("roastery is back (was hiss for ")
+
+
+def test_a_sleeper_nothing_wakes_is_never_a_hiss(tmp_path, clock):
+    """No wake timer in the repo: perch can't say when it should be up, so it never expects it."""
+    from conftest import makeRepo
+
+    from perch.catTree import CatTree
+
+    files = {
+        "nodes/roastery/node.conf": "APPS=(web)\n",
+        "stacks/apps/web/docker-compose.yml": "services:\n  web:\n    image: x/web:1\n    container_name: web\n",
+    }
+    w = World(CatTree(makeRepo(tmp_path / "r", files)), tmp_path, clock)
+    w.cycle(2)
+    w.fake.nodeDown("roastery")
+    clock.now = IN_WINDOW_WAKE
+    for _ in range(24):
+        w.cycle(2)
+        clock.advance(hours=1)
+        assert w.state("node:roastery").bodyLanguage is B.slowBlink
+    assert w.state("node:roastery").title == "asleep, as expected" and w.events() == []
+    w.close()
+
+
+def test_a_node_and_an_app_that_left_the_fleet_repo_are_forgotten_not_judged(w):
+    """roastery left the fleet and Home Assistant moved to cellar: an old hiss must not stand, or be pushed, for ever.
+    What happened stays in scentTrail."""
+    gone = ["node:roastery", "app:roastery/immich-ml", "container:roastery/llama-swap", "app:mochaPot/homeassistant"]
+    for subject in gone:
+        w.trail.setState(subject, B.hiss, title="not found")
+    w.trail.addEvent("purr", "node:roastery", B.hiss, "roastery isn't answering")
+    w.fake.servers["roastery"] = {"state": "NotOk", "cpu": 0, "mem": 0, "disk": 0}  # Komodo still lists it
+    w.fake.boxes["roastery"] = {}
+    w.cycle(3)
+    assert not set(gone) & set(w.trail.states())
+    assert w.status().fleetLevel() is B.slowBlink
+    assert [e.title for e in w.events()] == ["roastery isn't answering"]
 
 
 def test_a_non_sleeping_node_that_stops_answering_is_hiss_at_any_hour(w):
@@ -213,27 +261,27 @@ def test_a_redeploy_is_not_a_restart(w):
 
 def test_a_container_that_keeps_restarting_is_a_tailFlick_while_it_does(w):
     w.cycle(2)
-    w.fake.crashloop("grinder", "traccar", code=1)
+    w.fake.crashloop("grinder", "litellm", code=1)
     w.cycle(3)
-    assert w.status().app("grinder", "traccar") is B.tailFlick
-    assert w.state("app:grinder/traccar").title == "is restarting (last exit code 1)"
+    assert w.status().app("grinder", "litellm") is B.tailFlick
+    assert w.state("app:grinder/litellm").title == "is restarting (last exit code 1)"
     assert w.status().node("grinder") is B.tailFlick
 
 
 def test_a_removed_container_is_a_hiss_and_names_what_is_missing(w):
     w.cycle(2)
-    w.fake.remove("grinder", "karakeep-chrome")  # the app has three containers; one is gone
+    w.fake.remove("mochaPot", "karakeep-chrome")  # the app has three containers; one is gone
     w.cycle()
-    assert w.status().app("grinder", "karakeep") is B.slowBlink
+    assert w.status().app("mochaPot", "karakeep") is B.slowBlink
     w.cycle()
-    assert w.status().app("grinder", "karakeep") is B.hiss
-    assert w.state("app:grinder/karakeep").title == "karakeep-chrome not found on grinder"
-    assert w.state("container:grinder/karakeep").bodyLanguage is B.slowBlink  # the others are fine
+    assert w.status().app("mochaPot", "karakeep") is B.hiss
+    assert w.state("app:mochaPot/karakeep").title == "karakeep-chrome not found on mochaPot"
+    assert w.state("container:mochaPot/karakeep").bodyLanguage is B.slowBlink  # the others are fine
     (event,) = w.events()
-    assert event.subject == "app:grinder/karakeep" and event.title == "karakeep-chrome not found on grinder"
-    w.fake.add("grinder", "karakeep-chrome", project="karakeep")
+    assert event.subject == "app:mochaPot/karakeep" and event.title == "karakeep-chrome not found on mochaPot"
+    w.fake.add("mochaPot", "karakeep-chrome", project="karakeep")
     w.cycle()
-    assert w.status().app("grinder", "karakeep") is B.slowBlink
+    assert w.status().app("mochaPot", "karakeep") is B.slowBlink
 
 
 @pytest.mark.parametrize(
@@ -285,7 +333,7 @@ def test_a_container_is_matched_to_its_app_by_compose_project_or_by_name(w):
 def test_komodo_spelling_a_server_name_in_another_case_still_matches(w):
     w.fake.spelling["mochaPot"] = "mochapot"
     w.cycle()
-    assert w.status().node("mochaPot") is B.slowBlink and w.status().app("mochaPot", "homeassistant") is B.slowBlink
+    assert w.status().node("mochaPot") is B.slowBlink and w.status().app("mochaPot", "musicassistant") is B.slowBlink
 
 
 def test_a_node_komodo_doesnt_know_or_has_disabled_is_unknown_not_hiss(w):
