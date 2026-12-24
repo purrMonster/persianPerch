@@ -42,7 +42,7 @@ changes can be made later without re-deriving the reasoning. How to write entrie
 - [ ] M6: `inotify-tools`, `git` and the `kitten` user's read access on the nodes; the Traefik router must not buffer `/trail/stream`; `PERCH_WHISKERS_*` and the entity list on cellar; drill the non-admin Home Assistant user (M5 entry)
 - [x] M6-prep (2026-10-03): `integration/` + `ROLLOUT.md`, the two M5 decisions, fleet re-pinned to `922164a`, gate green (M6 entry; pull request to open)
 - [x] Owner: review and merge the M6 pull request (M6 entry): PR #7, `4a84a45`, 2026-10-04
-- [ ] Owner to decide: an app in a node's `APPS` that was never started is a hiss, "not found". Nine are optional in `fleet.json`, three of them set aside on mochaPot (2026-12-24 layout entry). Settle it before the first deploy
+- [ ] Owner to decide: an app in a node's `APPS` that was never started is a hiss, "not found". Ten are optional in `fleet.json`, three of them set aside on mochaPot (2026-12-24 layout entry). Settle it before the first deploy
 - [ ] When fastapi is next bumped: check whether it imports `opentelemetry.logs`, then raise or drop the `opentelemetry-api` pin (agent; 2026-12-24 entry)
 - [ ] Owner: work through `integration/ROLLOUT.md` (rewritten 2026-10-14 for the rebuilt fleet): the deploy and the drills are the owner's. Brought up to date 2026-12-24 for the new fleet layout; it needs a new perch release first, step B0 (2026-12-24 entry)
 
