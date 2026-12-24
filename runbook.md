@@ -69,7 +69,7 @@ changes can be made later without re-deriving the reasoning. How to write entrie
 **Done.** `catTree`, `rhythms`, `rollup` (`departed`), `groom`, `purr`; the page's wording for `TOOLS` ("Host-side
 tools"); kitten's Paperless watch moved to grinder; `secrets.env`, CLAUDE.md and docs 02, 03 and 05 follow the fleet.
 The pin moved from `97f56ce` to `31954ba` in `tests/conftest.py`, `ci.yml`, `scripts/test.ps1` and docs/05. This branch
-contains the two other pull requests of today (#15 opentelemetry, #16 ROLLOUT.md): its tests need both.
+includes the branches of the two other pull requests of today (#15 opentelemetry, #16 ROLLOUT.md): its tests need both.
 
 **Verified** (cloud workspace, Python 3.12, fleet at `31954ba`, with #15 and #16 merged in).
 - pytest, every file, in four parallel parts: all pass (`test_fleetStack.py` re-run after a merge conflict in its
@@ -128,7 +128,8 @@ separate change by another agent, so they are not touched here.
 - pytest, file by file: every file passes (the slow database-size gate in `test_vitals.py` alone took two minutes).
 - `python -m unittest discover -s tests/kitten`: 45 run, OK, 3 skipped (no `inotify-tools`). `ruff check .`: clean.
 - pytest needed `-W "ignore:The opentelemetry"`: on a fresh install a deprecation warning from a dependency stops
-  12 test files from loading. That was so before this change, and is being fixed separately.
+  12 test files from loading. That was so before this change; pull request #15 pins the package (next entry), and its
+  branch is merged into this one, after its CI job failed on exactly that. With the pin, no `-W` is needed.
 
 **Not done / next.**
 - [ ] `scripts/test.ps1`'s changed step (the scratch copy at the guide's commit) has not run: no PowerShell or Docker here
