@@ -2,21 +2,21 @@
 
 {% block title %}{{ node.name }}{% endblock %}
 {% block main %}
-<div class="grid cols-tree" style="gap:24px">
+<div class="cols-tree">
   {% set current_node = node %}{% set current_app = None %}{% include "_treeNav.html" %}
-  <section>
-    <nav class="muted mono crumbs" aria-label="Breadcrumb" translate="no"><a href="/tree">fleet</a> / {{ node.name }}</nav>
+  <div>
+    <nav class="mono crumbs" aria-label="Breadcrumb" translate="no"><a href="/tree">fleet</a> / {{ node.name }}</nav>
     <div id="live" hx-get="/live/node/{{ node.name }}" hx-trigger="every 30s" hx-include="#seen" hx-swap="innerHTML">
 {%- include "live/node.html" %}
     </div>
-    <div class="grid cols-cards">
-      <div class="card"><h2>Files <span class="faint">git-tracked only</span></h2>
-        <table><tbody translate="no">{% for f in node.files %}<tr><td class="mono">{{ f }}</td></tr>{% endfor %}</tbody></table>
+    <div class="stack" style="margin-top:16px">
+      <section class="card"><h2>Files <span class="faint">git-tracked only</span></h2>
+        <ul class="files" role="list" translate="no">{% for f in node.files %}<li class="mono">{{ f }}</li>{% endfor %}</ul>
         {%- if node.extras %}<h3 style="margin-top:16px">Host-side tools, not containers</h3>
-        <div class="mono small" translate="no">{% for a in node.extras %}<a href="/tree/{{ node.name }}/{{ a.name }}">{{ a.name }}/</a>{{ ', ' if not loop.last }}{% endfor %}</div>{% endif %}
-      </div>
+        <ul class="files" role="list" translate="no">{% for a in node.extras %}<li class="mono"><a href="/tree/{{ node.name }}/{{ a.name }}">{{ a.name }}/</a></li>{% endfor %}</ul>{% endif %}
+      </section>
+      {%- if readme %}<section class="card codewin"><h2 translate="no">README.md</h2><pre class="readme">{{ readme }}</pre></section>{% endif %}
     </div>
-    {%- if readme %}<div class="card codewin" style="margin-top:16px"><h2 translate="no">README.md</h2><pre class="readme">{{ readme }}</pre></div>{% endif %}
-  </section>
+  </div>
 </div>
 {% endblock %}

@@ -7,3 +7,4 @@
 perch/windowsill/static/vendor/* -text
 *.png binary
 *.ico binary
+*.woff2 binary

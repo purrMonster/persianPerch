@@ -1,5 +1,6 @@
 """windowsill pages against the pinned fleet repo, the leaky fixture (S1) and the route table (S7)."""
 
+import hashlib
 import re
 
 import pytest
@@ -148,3 +149,60 @@ def test_S7_write_methods_are_refused(client):
     for url in ("/", "/tree", "/trail", "/healthz"):
         for method in ("post", "put", "patch", "delete"):
             assert getattr(client, method)(url).status_code == 405, (method, url)
+
+
+# -- typography (docs/06 section 5) ----------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("stored", "shown"),
+    [
+        ("purr can't see it", "purr can\u2019t see it"),
+        ('automation "morning lights" ran', "automation \u201cmorning lights\u201d ran"),
+        ("disk 88 % full for 10 min", "disk 88\u00a0% full for 10\u00a0min"),
+        ("3 checks in a row: HTTP 503", "3 checks in a row: HTTP 503"),  # not a unit: may break
+        ("2 days, 4 sensors", "2 days, 4 sensors"),
+        ("<b>'x'</b>", "<b>'x'</b>"),  # escaping is the template's job, and stays its job
+        (None, ""),
+    ],
+)
+def test_typeset_curls_quotes_and_keeps_units_with_their_numbers(stored, shown):
+    from perch.windowsill.sill import typeset
+
+    assert typeset(stored) == shown
+
+
+def test_the_trail_keeps_event_text_plain_and_only_the_page_typesets_it(client):
+    client.trail.addEvent("purr", "app:grinder/n8n", B.tailFlick, "purr can't see it for 5 min")
+    assert client.trail.events(limit=1)[0].title == "purr can't see it for 5 min"
+    assert "purr can\u2019t see it for 5\u00a0min" in client.get("/trail").text
+
+
+def test_the_templates_own_copy_has_no_straight_apostrophes():
+    from conftest import ROOT
+
+    for path in sorted((ROOT / "perch/windowsill/templates").rglob("*.html")):
+        assert not re.search(r"[a-z]'(?:t|s|re|ll)\b", path.read_text(encoding="utf-8")), path.name
+
+
+def test_every_font_the_stylesheet_names_is_vendored_with_its_licence(client):
+    """ADR 0013: the page loads nothing from outside, and a renamed file would only show as a silent fallback."""
+    from conftest import ROOT
+
+    css = client.get("/static/perch.css").text
+    fonts = re.findall(r'url\(([^)]+)\) format\("woff2"\)', css)
+    preloaded = re.findall(r'<link rel="preload" href="([^"]+)" as="font"', client.get("/").text)
+    assert len(fonts) == 4 and preloaded and set(preloaded) <= set(fonts)
+    for url in fonts:
+        assert url.startswith("/static/vendor/") and client.get(url).content[:4] == b"wOF2", url
+        adr = (ROOT / "docs/adr/0013-fira-fonts-vendored.md").read_text(encoding="utf-8")
+        assert hashlib.sha256(client.get(url).content).hexdigest() in adr, url
+    for family in ("fira-sans-5.3.1", "fira-code-5.3.1"):
+        assert "SIL Open Font License" in client.get(f"/static/vendor/{family}.LICENSE").text
+
+
+def test_no_colour_is_written_outside_the_token_block(client):
+    """docs/06 section 7 rule 13."""
+    css = re.sub(r"/\*.*?\*/", "", client.get("/static/perch.css").text, flags=re.S)
+    rules = css[css.index("*{box-sizing") :]
+    assert not re.search(r"#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(", rules)

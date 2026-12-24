@@ -1,9 +1,9 @@
 {% extends "base.html" %}
-{% block title %}{{ code }} {{ heading }}{% endblock %}
+{% block title %}{{ code }} {{ heading|typeset }}{% endblock %}
 {% block main %}
 <div class="pagehead">
-  <div><h1>{{ heading }}</h1><div class="muted">{{ detail }}</div></div>
+  <div><h1>{{ heading|typeset }}</h1><p class="lead">{{ detail|typeset }}</p></div>
 </div>
-<p>{{ nextStep }}</p>
-<p class="row"><a class="chip" href="/">Overview</a><a class="chip" href="/tree">catTree</a></p>
+<p>{{ nextStep|typeset }}</p>
+<p class="row"><a class="button" href="/">Overview</a><a class="button" href="/tree">catTree</a></p>
 {% endblock %}

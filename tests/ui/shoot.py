@@ -1,5 +1,6 @@
-"""UI check (04 build prompt 6): every page at 1400 px dark and light and at 390 px,
-with no horizontal scroll and no console errors. Screenshots go to /out.
+"""UI check (04 build prompt 6): every page at 1400 px dark and light, at 390 px, and at the two widths
+where the layout is tightest (320 px, and 768 px just above the phone breakpoint), with no horizontal
+scroll and no console errors. Screenshots go to /out.
 
 Runs in the Playwright image (tests/ui/compose.yml); plain script, no pytest.
 Exit code 0 only if every page passes.
@@ -22,6 +23,7 @@ PAGES = {
     "catTree-node-disks": "/tree/cellar",
     "catTree-doc": "/tree/docs/README.md",
     "groom": "/groom",
+    "groom-90": "/groom?nights=90",
     "scentTrail": "/trail",
 }
 # Fonts differ (Linux fallbacks here, whatever a phone has): a page must not scroll sideways at the width its
@@ -36,7 +38,8 @@ MEASURE = """() => {
       + Math.round(e.getBoundingClientRect().right));
   return [document.documentElement.scrollWidth, limit, over];
 }"""
-VIEWS = [("1400-dark", 1400, "dark"), ("1400-light", 1400, "light"), ("390-dark", 390, "dark")]
+VIEWS = [("1400-dark", 1400, "dark"), ("1400-light", 1400, "light"), ("390-dark", 390, "dark"),
+         ("320-light", 320, "light"), ("768-light", 768, "light")]
 
 
 def main() -> int:

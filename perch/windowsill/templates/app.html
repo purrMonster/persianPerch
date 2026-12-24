@@ -2,18 +2,23 @@
 {% from "_macros.html" import event %}
 {% block title %}{{ node.name }}/{{ app.name }}{% endblock %}
 {% block main %}
-<div class="grid cols-tree" style="gap:24px">
+<div class="cols-tree">
   {% set current_node = node %}{% set current_app = app %}{% include "_treeNav.html" %}
-  <section>
-    <nav class="muted mono crumbs" aria-label="Breadcrumb" translate="no"><a href="/tree">fleet</a> / <a href="/tree/{{ node.name }}">{{ node.name }}</a> / {{ app.name }}</nav>
+  <div>
+    <nav class="mono crumbs" aria-label="Breadcrumb" translate="no"><a href="/tree">fleet</a> / <a href="/tree/{{ node.name }}">{{ node.name }}</a> / {{ app.name }}</nav>
     <div id="live" hx-get="/live/app/{{ node.name }}/{{ app.name }}" hx-trigger="every 30s" hx-include="#seen" hx-swap="innerHTML">
 {%- include "live/app.html" %}
     </div>
-    <div class="card codewin" style="margin-top:16px"><h2 translate="no">README.md</h2>
-      {%- if readme %}<pre class="readme">{{ readme }}</pre>{% else %}<p class="empty">No README.</p>{% endif %}</div>
-    <div class="card" style="margin-top:16px"><h2 translate="no">scentTrail</h2>
-      {%- if events %}<ul class="feed" role="list">{% for s in events %}{{ event(s, fleet) }}{% endfor %}</ul>
-      {%- else %}<p class="empty">Nothing has happened to this app since perch started watching.</p>{% endif %}</div>
-  </section>
+    <div class="stack" style="margin-top:16px">
+      <section class="card"><h2 translate="no">scentTrail</h2>
+        {%- if events %}<ul class="feed" role="list">{% for s in events %}{{ event(s, fleet) }}{% endfor %}</ul>
+        {%- else %}<p class="empty">Nothing has happened to this app since perch started watching.</p>{% endif %}</section>
+      {%- if readme %}
+      <section class="card codewin"><h2 translate="no">README.md</h2><pre class="readme">{{ readme }}</pre></section>
+      {%- else %}
+      <p class="empty">No README.</p>
+      {%- endif %}
+    </div>
+  </div>
 </div>
 {% endblock %}

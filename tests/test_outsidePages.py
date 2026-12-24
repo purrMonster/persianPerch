@@ -82,7 +82,7 @@ def test_the_overview_shows_glare_from_the_fixture_and_the_placeholder_is_gone(s
 
 
 def test_glare_off_and_glare_waiting_are_each_said_in_words(site):
-    assert "glare isn't watching: it needs PERCH_GLARE_URL" in re.sub(r"<[^>]+>", "", site.page("/"))
+    assert "glare isn’t watching: it needs PERCH_GLARE_URL" in re.sub(r"<[^>]+>", "", site.page("/"))
     site.on("glare")
     assert "glare is waiting for its first look at Gatus." in site.page("/")
 
@@ -209,7 +209,8 @@ def test_overview_node_cards_carry_24_hour_sparklines_with_a_text_alternative(si
     assert len(labels) == 3
     assert re.fullmatch(r"CPU 24 h: \d+-\d+ %, now 45 %", labels[0]) and labels[1] == "RAM 24 h: 58-58 %, now 58 %"
     assert labels[2].startswith("disk 24 h: 71-71 %")
-    assert "last 24 h: CPU, RAM, disk" in card
+    assert "last 24 h: CPU, RAM, disk" not in html  # one caption for all the nodes, not one each
+    assert "lines the last 24 h on a scale of 0 to 100 %" in html
     other = nodeCard(html, "sieve")
     assert "svg" not in other and "History appears" not in other  # no vitals, no meters, no sparklines
 

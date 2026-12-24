@@ -100,7 +100,7 @@ def test_the_trail_page_connects_with_its_own_filters_and_has_a_no_script_fallba
     assert path.startswith("/trail/stream?")
     assert "sense=pounce" in path and "sense=whiskers" in path and "sense=purr" not in path
     assert "level=hiss" in path and "level=slowBlink" not in path and "after=" in path
-    assert 'hx-ext="sse"' in page and 'sse-swap="new"' in page and 'class="needs-js"' in page
+    assert 'hx-ext="sse"' in page and 'sse-swap="new"' in page and 'class="needs-js since-open"' in page
     assert "<noscript><style>.needs-js{display:none}</style></noscript>" in page
     assert "Nothing new yet." in page  # what is there with JavaScript off is only the list as of load
 
