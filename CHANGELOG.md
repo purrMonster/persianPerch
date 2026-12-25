@@ -6,11 +6,17 @@ every change are in [runbook.md](runbook.md), by date.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-25
+
+perch reads the fleet as it is since its 2026-11 rebuild. Not deployed yet: this is the first version that can be.
+
 - Reads the fleet's layout since its 2026-11 rebuild (`stacks/<group>/<app>`, `nodes/<node>`). **0.1.0 finds no nodes
   in it.** A checkout in another shape is an error, not an empty fleet.
 - roastery left the fleet: a node, app or backup job the fleet repo no longer has is forgotten, and a sleeper is
   expected awake only when the repo has a timer that wakes it.
 - An app that was never started shows "not started yet" and pushes nothing, until perch has seen it run once.
+- The pages have a new look: cool neutrals, Fira fonts served by perch, a verdict in the overview's title, nodes as
+  comparable rows, and failed nights that stand out on groom (docs/06, ADR 0013).
 - kitten watches Paperless's consume folder on grinder (was percolator).
 
 ## [0.1.0] - 2026-10-14

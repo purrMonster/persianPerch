@@ -98,6 +98,34 @@ web-design-guidelines over the changed templates and `perch.css`:
 
 ---
 
+## 2026-12-25 — Release 0.2.0 prepared
+
+**Context.** 0.1.0 finds no nodes in the rebuilt fleet, so ROLLOUT step B0 needs a new release. Pull requests #15, #16
+and #17 are merged and CI passes on `main` (`ba59b2c`). The release workflow refuses a tag that `pyproject.toml` and a
+`CHANGELOG.md` section don't match.
+
+**Decided.**
+- **0.2.0, not 0.1.1:** the layout perch reads changed, and 0.2.0 can't read the old one. Still 0.x, by the rule in the
+  0.1.0 section: 1.0.0 comes after the drills and a week with no false hiss.
+- **Nothing else goes in.** The page rework that starts now is for a later release.
+  *Corrected 2026-12-25:* the owner merged the rework (#19, `4721595`) before this, so a tag from `main` includes it.
+  `main` is merged in here and the changelog says so. The UI entry's "Not part of release 0.2.0" no longer holds.
+
+**Done.** `pyproject.toml` 0.1.0 → 0.2.0; the `[Unreleased]` changes became the `[0.2.0]` section. README.md and
+PROJECT.md still name v0.1.0, because that stays the released version until the tag is pushed.
+
+**Verified.** The release workflow's own two checks, run by hand for `v0.2.0`, pass, and its notes step picks the 0.2.0
+section only. The tests that read the repo's files pass; the pull request's CI runs the rest.
+
+**Not done / next.**
+- [ ] Owner: merge this, then tag `v0.2.0` from `main` and push it; watch the release run
+- [ ] Agent, after the release: README.md and PROJECT.md name v0.2.0 and its digest
+- [ ] Owner: ROLLOUT step B0.3, the image line in the fleet repo
+
+— Claude (Claude Code, cloud session, claude-opus-5-6), for the owner
+
+---
+
 ## 2026-12-24 — an app that was never started is quiet until perch has seen it run
 
 **Context.** The fleet lists apps in `node.conf` before they are first started: ten are optional in `fleet.json`, three
