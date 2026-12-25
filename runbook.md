@@ -108,6 +108,8 @@ and #17 are merged and CI passes on `main` (`ba59b2c`). The release workflow ref
 - **0.2.0, not 0.1.1:** the layout perch reads changed, and 0.2.0 can't read the old one. Still 0.x, by the rule in the
   0.1.0 section: 1.0.0 comes after the drills and a week with no false hiss.
 - **Nothing else goes in.** The page rework that starts now is for a later release.
+  *Corrected 2026-12-25:* the owner merged the rework (#19, `4721595`) before this, so a tag from `main` includes it.
+  `main` is merged in here and the changelog says so. The UI entry's "Not part of release 0.2.0" no longer holds.
 
 **Done.** `pyproject.toml` 0.1.0 → 0.2.0; the `[Unreleased]` changes became the `[0.2.0]` section. README.md and
 PROJECT.md still name v0.1.0, because that stays the released version until the tag is pushed.
