@@ -44,8 +44,33 @@ changes can be made later without re-deriving the reasoning. How to write entrie
 - [x] Owner: review and merge the M6 pull request (M6 entry): PR #7, `4a84a45`, 2026-10-04
 - [x] Owner to decide: an app in a node's `APPS` that was never started is a hiss, "not found". **Quiet until perch has seen it run once** (owner, 2026-12-24, on a decision card; 2026-12-24 never-started entry)
 - [ ] When fastapi is next bumped: check whether it imports `opentelemetry.logs`, then raise or drop the `opentelemetry-api` pin (agent; 2026-12-24 entry)
-- [ ] Owner: work through `integration/ROLLOUT.md` (rewritten 2026-10-14 for the rebuilt fleet): the deploy and the drills are the owner's. Brought up to date 2026-12-24 for the new fleet layout; it needs a new perch release first, step B0 (2026-12-24 entry)
+- [ ] Owner: work through `integration/ROLLOUT.md` (rewritten 2026-10-14 for the rebuilt fleet): the deploy and the drills are the owner's. Brought up to date 2026-12-24 for the new fleet layout. 0.2.0 is released; next is step B0, part 3, the image line in the fleet repo (2026-12-25 entry)
 - [ ] Owner: review the UI rework (2026-12-24 UI entry, ADR 0013): cool neutrals, Fira fonts, no serif or coral
+
+---
+
+## 2026-12-25 — Release 0.2.0 published
+
+**Context.** The owner asked the agent to make the release. The cloud session may not push tags or edit releases, and git
+on the owner's Mac has no saved GitHub sign-in, so the owner published it on GitHub's website, which made the tag.
+
+**Done.** `v0.2.0` is on `8adab22`. The image, for ROLLOUT step B0, part 3:
+`ghcr.io/purrmonster/persian-perch:0.2.0@sha256:f226cb434700dd156956203246f51157242e2e097e2964f0c696bd11f6003c53`.
+README.md, PROJECT.md, CLAUDE.md and ROLLOUT.md name 0.2.0.
+
+**Verified.**
+- Release run `51754344467`: every check passed, and the image was built, pushed and attested. Only its last step failed,
+  as expected: it creates the GitHub release, which was there already. So the run and the README's release badge are red.
+- GHCR answers an anonymous read of `0.2.0` with that digest. The image itself was not pulled or started here; the run's
+  image check started its own build of the same commit and got a good `/healthz`.
+
+**Next time:** push the tag with git and let the run write the release and its notes.
+
+**Not done / next.**
+- [ ] Owner: paste the notes into the release page, which is empty (the agent gave them in the thread)
+- [ ] Owner: ROLLOUT step B0, part 3, then step A
+
+— Claude (Claude Code, cloud session, claude-opus-5-6), for the owner
 
 ---
 
@@ -118,8 +143,8 @@ PROJECT.md still name v0.1.0, because that stays the released version until the 
 section only. The tests that read the repo's files pass; the pull request's CI runs the rest.
 
 **Not done / next.**
-- [ ] Owner: merge this, then tag `v0.2.0` from `main` and push it; watch the release run
-- [ ] Agent, after the release: README.md and PROJECT.md name v0.2.0 and its digest
+- [x] Owner: merge this, then tag `v0.2.0` from `main` and push it; watch the release run (#18; the "Release 0.2.0 published" entry)
+- [x] Agent, after the release: README.md and PROJECT.md name v0.2.0 and its digest (same entry)
 - [ ] Owner: ROLLOUT step B0.3, the image line in the fleet repo
 
 — Claude (Claude Code, cloud session, claude-opus-5-6), for the owner

@@ -1,9 +1,9 @@
 ---
 project: persianPerch
 status: active
-status_reason: v0.1.0 is released and the fleet pins its image; nothing has been deployed yet, the next step is the owner's rollout
+status_reason: v0.2.0 is released, the first version that reads the rebuilt fleet; the fleet still pins 0.1.0 and nothing has been deployed yet, the next step is the owner's rollout
 resume_trigger: n/a
-last_activity: 2026-10-21
+last_activity: 2026-12-25
 last_reviewed: 2026-10-23
 repo: https://github.com/purrMonster/persianPerch
 related: ["[[purrbrews-containers]]"]
@@ -23,12 +23,12 @@ Stack: Python 3.12, FastAPI, Jinja2 + vendored htmx, SQLite, one container on ce
 | Area | State | Evidence |
 |---|---|---|
 | Code | built: M0–M6 merged (M6 = fleet integration prepared as files, applied by the owner) | [runbook.md](runbook.md) Backlog; merge `0b34d4c` (PR #13) |
-| Release | v0.1.0, image `ghcr.io/purrmonster/persian-perch:0.1.0@sha256:c1bce82d…` | tag `v0.1.0` → `68d802b`; GitHub release v0.1.0; [CHANGELOG.md](CHANGELOG.md) |
-| Deployment | not deployed. Fleet #65 pins the image in cellar's compose, but that is configuration, not a run | [runbook.md](runbook.md) 2026-10-21 "After fleet #65": "Where we stopped: perch bring-up, step A1" |
-| Tests / CI | passing: ci.yml run #7 on `main` @ `0b34d4c`, 2026-10-20; nothing has been tested against the live fleet | [.github/workflows/ci.yml](.github/workflows/ci.yml); [README.md](README.md) status |
+| Release | v0.2.0, image `ghcr.io/purrmonster/persian-perch:0.2.0@sha256:f226cb43…` | tag `v0.2.0` → `8adab22`; release run `51754344467`; [CHANGELOG.md](CHANGELOG.md) |
+| Deployment | not deployed. The fleet's compose still pins 0.1.0, which can't read the fleet's layout: don't deploy that one | [ROLLOUT.md](integration/ROLLOUT.md) step B0, part 3 |
+| Tests / CI | passing: ci.yml run `51733894080` on `main` @ `8adab22`, 2026-12-25; nothing has been tested against the live fleet | [.github/workflows/ci.yml](.github/workflows/ci.yml); [README.md](README.md) status |
 
 ## Open points
-1. Owner: the rollout, starting from [ROLLOUT.md](integration/ROLLOUT.md) step A1 (Komodo's read-only key), then A–K. It includes the J drills: a hiss within 60 s, Komodo 2.3.2 spellings, and roastery in and out of its window. ([runbook.md](runbook.md) 2026-10-21)
+1. Owner: the 0.2.0 image line in the fleet repo ([ROLLOUT.md](integration/ROLLOUT.md) step B0, part 3), then the rollout from step A1 (Komodo's read-only key), A–K. It includes the J drills: a hiss within 60 s, Komodo 2.3.2 spellings, and roastery in and out of its window. ([runbook.md](runbook.md) 2026-10-21)
 2. Owner: open decision from M4: should glare and disks stop nineLives' ping when they are late? (Backlog)
 3. Owner, before rollout step K: check roastery's sleep setting, since it was formatted on 2026-10-07. (Backlog)
 4. Owner, GitHub settings: private vulnerability reporting on, e-mail privacy for web merges ([runbook.md](runbook.md) 2026-10-14 "Public-repo review")

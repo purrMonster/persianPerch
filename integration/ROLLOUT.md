@@ -8,7 +8,8 @@
 > guide against that commit. What changed:
 > - **Folders.** A machine is `nodes/<node>/` (settings and the scripts you run); an app lives once, in
 >   `stacks/<group>/<app>/`, whichever node runs it. perch is `stacks/fleet-management/persian-perch/`.
-> - **perch needs a new release first.** 0.1.0, which the fleet still pins, looks for the old folders (step B0).
+> - **perch 0.2.0 reads the new folders** (released 2026-12-25). The fleet still pins 0.1.0, which looks for the old
+>   ones: change that line first (step B0, part 3).
 > - **Apps moved.** Home Assistant is on cellar, speedtest-tracker on sieve, Paperless on grinder.
 > - **roastery is out of the fleet** (fleet `docs/hardware.md`). Its steps, G and K, are set aside, not deleted. The
 >   restic repository is on cellar, and nothing is woken at night any more.
@@ -20,7 +21,7 @@
 | Step | State |
 |---|---|
 | A, credentials | **to do**, all of it. The fleet's Backlog still lists `sphynx` as not created |
-| B0, a perch release for the new folders | **to do**, before anything on cellar |
+| B0, a perch release for the new folders | parts 1 and 2 **done** (`v0.2.0`, 2026-12-25). Part 3, the image line in the fleet repo, is **to do**, before anything on cellar |
 | B1-B4, perch's files in the fleet repo | **done**, carried over in the rebuild. B3 can wait: whiskers is switched off |
 | D1, Authelia's rules on percolator | **done**: the rules were in the repo before Authelia's first start there (2026-11-24) |
 | D2, sieve's route and the DNS names | **probably done**: the route was there before sieve came up. Confirm with the two `dig`s |

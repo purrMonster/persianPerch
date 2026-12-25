@@ -15,8 +15,8 @@ smart-home events (**whiskers**), endpoints and the outside web (**glare** / **b
 and every backup (**groom**). Severity speaks body language: **slowBlink**, **earTwitch**,
 **tailFlick**, **hiss**.
 
-Status: **v0.1.0 released, not deployed yet** (2026-10-15). The image is
-`ghcr.io/purrmonster/persian-perch:0.1.0`; every sense is tested against fakes and the pinned fleet repo, and the
+Status: **v0.2.0 released, not deployed yet** (2026-12-25). The image is
+`ghcr.io/purrmonster/persian-perch:0.2.0`; every sense is tested against fakes and the pinned fleet repo, and the
 image runs under cellar's limits against a copy of the fleet. Nothing has met a real Komodo, Gatus, Scrutiny or Home
 Assistant yet: that is [ROLLOUT.md](integration/ROLLOUT.md)'s drills.
 Live status: the runbook's Backlog.

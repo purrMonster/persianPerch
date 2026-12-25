@@ -86,6 +86,7 @@ roastery, the Windows workstation, is **out of the fleet** since 2026-11-16 (the
 of it (`stacks/fleet-management/persian-perch/`, the routers, Gatus checks, Authelia rules, `stacks/_lib/groom-record.py`)
 is merged in `purrbrews-containers`; `integration/` keeps only what goes on the nodes (kitten, roastery's task, the
 groom drop-ins) and `integration/ROLLOUT.md`, the owner's deploy guide. Tests pin the fleet repo at
-`31954ba` (2026-12-24): perch reads the layout of the fleet's 2026-11 rebuild, which the released 0.1.0 image does not.
+`31954ba` (2026-12-24): perch reads the layout of the fleet's 2026-11 rebuild, which 0.2.0 (released 2026-12-25)
+does and 0.1.0 does not.
 Releases are images, `ghcr.io/purrmonster/persian-perch`, published by `.github/workflows/release.yml` from a
 `v*` tag the owner pushes (`CHANGELOG.md`); CI runs on every push and pull request. The deploy and the drills are the owner's. The runbook's Backlog is the live status.
