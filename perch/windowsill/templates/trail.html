@@ -3,26 +3,28 @@
 {% block title %}scentTrail{% endblock %}
 {% block head %}<script src="/static/vendor/htmx-ext-sse-2.2.4.min.js" defer></script><script src="/static/trail-live.js" defer></script>{% endblock %}
 {% block main %}
-<div class="row between" style="flex-wrap:wrap;gap:12px;margin-bottom:14px">
-  <div><h1>scentTrail</h1><div class="muted">Everything the senses noticed, newest first.</div></div>
+<div class="pagehead">
+  <div><h1 translate="no">scentTrail</h1><p class="lead">Everything the senses noticed, newest first.</p></div>
 </div>
 <form class="filters" method="get" action="/trail">
-<div class="row" style="flex-wrap:wrap;gap:8px;margin-bottom:6px">
+<div class="group" role="group" aria-labelledby="f-sense"><span id="f-sense">Senses</span><div class="chips" translate="no">
 {%- for s in SENSES %}<label class="chip" title="{{ SENSE_MEANING[s] }}"><input type="checkbox" name="sense" value="{{ s }}"{{ ' checked' if s in senses }}>{{ s }}</label>{% endfor -%}
-</div>
-<div class="row" style="flex-wrap:wrap;gap:8px;margin-bottom:10px">
+</div></div>
+<div class="group" role="group" aria-labelledby="f-level"><span id="f-level">Levels</span><div class="chips" translate="no">
 {%- for lv in LEVELS %}<label class="chip" title="{{ lv.meaning }}"><input type="checkbox" name="level" value="{{ lv.value }}"{{ ' checked' if lv.value in levels }}>{{ dot(lv) }}{{ lv.value }}</label>{% endfor -%}
-<label class="chip">last <select name="hours">{% for h, label in [(24,'24 h'),(48,'48 h'),(168,'7 days'),(720,'30 days'),(2160,'90 days')] %}<option value="{{ h }}"{{ ' selected' if h == hours }}>{{ label }}</option>{% endfor %}</select></label>
-<button class="chip" type="submit">Apply Filters</button>
-</div>
+</div></div>
+<div class="group"><span id="f-hours">Going back</span><div class="chips">
+<select name="hours" aria-labelledby="f-hours">{% for h, label in [(24,'24 h'),(48,'48 h'),(168,'7 days'),(720,'30 days'),(2160,'90 days')] %}<option value="{{ h }}"{{ ' selected' if h == hours }}>{{ label }}</option>{% endfor %}</select>
+<button class="button" type="submit">Apply Filters</button>
+</div></div>
 </form>
-<div class="card" style="padding:6px 8px">
-<section class="needs-js" aria-labelledby="new-h" hx-ext="sse" sse-connect="{{ streamUrl }}">
-  <h2 class="dayhead" id="new-h" style="margin-top:12px">Since you opened this page</h2>
-  <div id="new-events" sse-swap="new" hx-swap="innerHTML"><p class="empty small" style="padding:0 12px 6px">Nothing new yet. New events appear here as they happen, with these filters.</p></div>
+<div class="card">
+<section class="needs-js since-open" aria-labelledby="new-h" hx-ext="sse" sse-connect="{{ streamUrl }}">
+  <h2 class="dayhead" id="new-h">Since you opened this page</h2>
+  <div id="new-events" sse-swap="new" hx-swap="innerHTML"><p class="empty">Nothing new yet. New events appear here as they happen, with these filters.</p></div>
 </section>
 {%- if events %}{% set ns = namespace(day=None) %}
 {%- for s in events %}{% set day = s.seenAt|local('%A %d %b') %}{% if day != ns.day %}{% if ns.day %}</ul>{% endif %}<h2 class="dayhead">{{ day }}</h2><ul class="feed" role="list">{% set ns.day = day %}{% endif %}{{ event(s, fleet) }}{% endfor %}</ul>
-{%- else %}<p class="empty" style="padding:10px 12px">Nothing on the trail for these filters yet.</p>{% endif %}
+{%- else %}<p class="empty" style="margin-top:20px">Nothing on the trail for these filters yet.</p>{% endif %}
 </div>
 {% endblock %}

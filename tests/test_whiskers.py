@@ -531,6 +531,6 @@ def test_the_overview_shows_the_home_card_and_a_leak_in_needs_a_look(fleetRepo, 
     plain = Settings(repoDir=fleetRepo, trailDb=tmp_path / "q.db")
     bare = createApp(plain, trail=off, tree=fleetTree, clock=clock, collectors=[])
     with TestClient(bare) as c:
-        assert "whiskers isn't watching" in c.get("/").text
+        assert "whiskers isn’t watching" in c.get("/").text
     trail.close()
     off.close()

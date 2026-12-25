@@ -28,6 +28,8 @@ ALLOWED_HOSTS = {
     "pypi.org",
     "htmx.org",
     "w3.org",  # SVG namespace
+    "sil.org",  # the Open Font License, named in the vendored fonts' licence files (ADR 0013)
+    "openfontlicense.org",
     "ghcr.io",  # binocs: GitHub's container registry, read anonymously for newer releases of pinned images (M4)
     "codeberg.org",  # forgejo's own registry, named in a binocs test as one perch does not read (fleet, 2026-12)
     "lscr.io",  # LinuxServer's name for images that live on ghcr.io (the fleet pins speedtest-tracker by it)

@@ -34,7 +34,7 @@ image `ghcr.io/purrmonster/persian-perch` ([CHANGELOG.md](CHANGELOG.md), `releas
 | [docs/02-design-plan.md](docs/02-design-plan.md) | Architecture, data model, each sense in detail, alerts, UI, security, failure modes |
 | [docs/03-dev-plan.md](docs/03-dev-plan.md) | Stack, layout, `PERCH_*` settings, milestones M0–M6, tests, risks, decisions needed |
 | [docs/04-build-prompt.md](docs/04-build-prompt.md) | The prompt for a separate session to build v1 autonomously |
-| [mockups/index.html](mockups/index.html) | Four UI mockups: perch overview, catTree, groom, scentTrail |
+| [mockups/index.html](mockups/index.html) | Four UI mockups (the 2026-10 look): perch overview, catTree, groom, scentTrail |
 
 ## Names at a glance
 

@@ -2,33 +2,39 @@
 {%- set lv = status.app(node.name, app.name) %}
 {%- set st = status.appState(node.name, app.name) %}
 {%- set boxes = status.containers(node.name, app) %}
-<div class="pagehead" style="margin-bottom:0">
-  <div><h1 translate="no">{{ app.name }}</h1><div class="muted">{{ app.summary or 'No README summary.' }}</div></div>
-  <div class="row" style="flex-wrap:wrap">{{ badge(lv, lv.value ~ (' for ' ~ (st.since|ago) if st and lv != BodyLanguage.unknown else '')) }}{% if not app.inApps %}<span class="chip static" title="node.conf lists it under TOOLS: set up on the host, not a container">host-side tool</span>{% endif %}{% if app.path %}<a class="chip" href="https://github.com/purrMonster/purrbrews-containers/tree/{{ fleet.commit }}/{{ app.path }}" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>{% endif %}</div>
+<div class="pagehead">
+  <div><h1 translate="no">{{ app.name }}</h1><p class="lead">{{ app.summary or 'No README summary.' }}</p>
+  {%- if st and st.bodyLanguage.rank >= BodyLanguage.tailFlick.rank %}{{ note(st.bodyLanguage, st.title) }}{% endif %}</div>
+  <div class="row wrapping">{{ badge(lv, lv.value ~ (' for ' ~ (st.since|ago) if st and lv != BodyLanguage.unknown else '')) }}{% if not app.inApps %}<span class="tag" title="node.conf lists it under TOOLS: set up on the host, not a container">host-side tool</span>{% endif %}{% if app.path %}<a class="button" href="https://github.com/purrMonster/purrbrews-containers/tree/{{ fleet.commit }}/{{ app.path }}" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>{% endif %}</div>
 </div>
-{%- if st and st.bodyLanguage.rank >= BodyLanguage.tailFlick.rank %}{{ note(st.bodyLanguage, st.title) }}{% endif %}
-<p class="muted small" style="margin:16px 0 20px">Backups run per node, not per app: the last run shown is <span class="mono" translate="no">{{ node.name }}</span>'s nightly.</p>
-<div class="grid cols-cards">
-  <div class="card wide"><h2>Containers <span class="faint" translate="no">purr</span></h2>
-    {%- if boxes %}<div class="tablewrap"><table><thead><tr><th>name</th><th>state</th><th class="hide-sm">image</th><th class="hide-sm">up</th></tr></thead><tbody translate="no">
-    {%- for b in boxes %}{% set d = b.detail or {} %}{% set n = d.get('restarts15m') %}<tr><th scope="row" class="mono">{{ b.subject.partition('/')[2] }}</th><td>{{ badge(b.bodyLanguage, d.get('label')) }}{% if n %} <span class="faint small">{{ n }} restart{{ '' if n == 1 else 's' }} in 15 min</span>{% endif %}</td><td class="mono muted hide-sm">{{ d.get('image') or '-' }}</td><td class="num muted hide-sm">{{ d.get('uptimeSeconds')|span }}</td></tr>{% endfor %}
+<div class="stack">
+  <section class="card"><h2>Containers <span class="faint" translate="no">purr</span></h2>
+    {%- if boxes %}<div class="tablewrap"><table><thead><tr><th scope="col">name</th><th scope="col">state</th><th scope="col" class="hide-sm">image</th><th scope="col" class="hide-sm nums">up</th></tr></thead><tbody translate="no">
+    {%- for b in boxes %}{% set d = b.detail or {} %}{% set n = d.get('restarts15m') %}<tr><th scope="row" class="mono">{{ b.subject.partition('/')[2] }}</th><td>{{ badge(b.bodyLanguage, d.get('label')) }}{% if n %} <span class="faint">{{ n }} restart{{ '' if n == 1 else 's' }} in 15&nbsp;min</span>{% endif %}</td><td class="mono muted hide-sm">{{ d.get('image') or 'not known' }}</td><td class="num nums muted hide-sm">{% if d.get('uptimeSeconds') is not none %}{{ d.get('uptimeSeconds')|span }}{% else %}not running{% endif %}</td></tr>{% endfor %}
     </tbody></table></div>
-    <p class="muted small" style="margin-bottom:0">purr looked {{ boxes[0].lastSeenAt|ago }} ago. A healthy app runs every container that <span class="mono" translate="no">docker-compose.yml</span> names.</p>
-    {%- elif app.images %}<div class="tablewrap"><table><thead><tr><th>image</th><th>state</th></tr></thead><tbody>
-    {%- for img in app.images %}<tr><td class="mono" translate="no">{{ img }}</td><td>{{ badge(BodyLanguage.unknown) }}</td></tr>{% endfor %}
-    </tbody></table></div>
-    <p class="muted small" style="margin-bottom:0">{% if st %}{{ st.title }}{% else %}purr hasn't seen this app's containers yet{% endif %}. Images are from <span class="mono" translate="no">docker-compose.yml</span>.</p>
+    <p class="foot-note">purr looked {{ boxes[0].lastSeenAt|ago }} ago. A healthy app runs every container that <span class="mono" translate="no">docker-compose.yml</span> names.</p>
+    {%- elif app.images %}
+    <p class="empty">{% if st %}{{ st.title|typeset }}{% else %}purr hasn’t seen this app’s containers yet{% endif %}.</p>
     {%- else %}<p class="empty">No <span class="mono" translate="no">docker-compose.yml</span> images: not a container app.</p>{% endif %}
-  </div>
-  <div class="card"><h2>Backups <span class="faint" translate="no">groom</span></h2>
-    {%- if app.backup %}<dl class="kv"><dt>what</dt><dd><div class="card codewin slim"><pre class="readme" translate="no">{{ app.backup|join('\n') }}</pre></div></dd>
-    <dt>last run</dt><dd>{%- if nightly and nightly[1].level %}{{ badge(nightly[1].level, nightly[1].text) }} <span class="faint small">the whole node's nightly, <a href="/groom">on the grid</a></span>{% else %}{{ badge(BodyLanguage.unknown, 'not watched yet') }} <span class="faint small">kitten on {{ node.name }} hasn't reported</span>{% endif %}</dd></dl>
+  </section>
+  <div class="pair">
+  <section class="card"><h2>Backups <span class="faint" translate="no">groom</span></h2>
+    {%- if app.backup %}
+    <p class="row wrapping small" style="gap:6px 10px">{%- if nightly and nightly[1].level %}{{ badge(nightly[1].level, nightly[1].text) }} <span class="muted">the whole node’s nightly, <a href="/groom">on the grid</a></span>{% else %}{{ badge(BodyLanguage.unknown, 'not watched yet') }} <span class="muted">kitten on {{ node.name }} hasn’t reported</span>{% endif %}</p>
+    <div class="quote"><pre class="readme" translate="no">{{ app.backup|join('\n') }}</pre></div>
+    <p class="foot-note">Backups run per node, not per app: this is what <span class="mono" translate="no">{{ node.name }}</span>’s nightly takes from this app.</p>
     {%- else %}<p class="empty">No <span class="mono" translate="no">backup</span> file: the nightly backup skips this app.</p>{% endif %}
+  </section>
+  <section class="card"><h2>Files <span class="faint">git-tracked only</span></h2>
+    <ul class="files" role="list" translate="no">{% for f in app.files %}<li class="mono">{{ f }}</li>{% endfor %}
+    {%- if app.hasSecretsConf %}<li class="faint" title="the node keeps this file; catTree never reads it"><span class="mono">secrets.env.local</span> (never read, gitignored)</li>{% endif %}
+    </ul>
+    {%- if app.images %}
+    <h3 style="margin-top:16px">Pinned images</h3>
+    <ul class="lines" role="list" translate="no">{% for img in app.images %}<li class="mono"><span>{{ img }}</span></li>{% endfor %}</ul>
+    {%- endif %}
+  </section>
   </div>
-  <div class="card"><h2>Files <span class="faint">git-tracked only</span></h2>
-    <table><tbody translate="no">{% for f in app.files %}<tr><td class="mono">{{ f }}</td></tr>{% endfor %}
-    {%- if app.hasSecretsConf %}<tr><td class="mono faint" title="the node keeps this file; catTree never reads it">secrets.env.local <span class="faint">(never read, gitignored)</span></td></tr>{% endif %}
-    </tbody></table></div>
 </div>
 {{ asOf(now) }}
 {{ liveSeen(signature) }}

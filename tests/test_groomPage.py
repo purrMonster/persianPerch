@@ -76,7 +76,8 @@ def groom(fleetRepo, fleetTree, tmp_path):
 
 
 def page(client, url):
-    return htmllib.unescape(client.get(url).text)
+    """A page's HTML with entities decoded and non-breaking spaces made plain, so copy compares as written."""
+    return htmllib.unescape(client.get(url).text).replace("\u00a0", " ")
 
 
 def copyRow(html, name):
@@ -253,7 +254,7 @@ def test_an_app_with_a_backup_file_shows_its_nodes_nightly_and_one_without_says_
     groom.clock.now = at(4, 30)
     groom.goodNight(skip=("grinder",))
     html = page(groom, "/tree/grinder/n8n")
-    assert "missing: no record 3 h after 01:30" in html and "the whole node's nightly" in html
+    assert "missing: no record 3 h after 01:30" in html and "the whole node’s nightly" in html
     ok = page(groom, "/tree/percolator/vaultwarden")
     assert "ok, 22 min" in ok
 

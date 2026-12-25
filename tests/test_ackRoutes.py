@@ -275,7 +275,7 @@ def test_the_alerts_card_says_what_meow_is_holding_and_what_waits_for_the_digest
 
 def test_the_card_without_a_meow_that_can_push_says_what_is_missing(rig):
     html = rig.get("/").text
-    assert "Nothing is being pushed." in html or "meow isn't pushing yet" in html
+    assert "Nothing is being pushed." in html or "meow isn’t pushing yet" in html
 
 
 def test_the_live_fragment_carries_the_card_too(rig):

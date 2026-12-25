@@ -7,6 +7,7 @@ and wires everything. Nothing here writes: the three write routes are in ``repor
 from __future__ import annotations
 
 import hashlib
+import re
 import secrets
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -57,6 +58,18 @@ def glue(text: str) -> str:
     return text.replace(" ", " ")
 
 
+_APOSTROPHE = re.compile(r"(?<=\w)'(?=\w)")
+_QUOTED = re.compile(r'"([^"]+)"')
+_UNIT = re.compile(r"(?<=\d) (?=(?:%|s|min|h|d|ms|C|MB|GB|TB|Mbit/s)(?!\w))")
+
+
+def typeset(text: object) -> str:
+    """A sentence as the page shows it: curly quotes, and a number that never leaves its unit (docs/06 5). Only the
+    page does this. What scentTrail stores stays plain, so it can still be searched and compared."""
+    plain = "" if text is None else str(text)
+    return _UNIT.sub("\u00a0", _QUOTED.sub("\u201c\\1\u201d", _APOSTROPHE.sub("\u2019", plain)))
+
+
 def digest(parts: list[str]) -> str:
     """What a client last saw, in 12 characters: the levels a person would be told about."""
     return hashlib.blake2b("|".join(parts).encode(), digest_size=6).hexdigest()
@@ -102,6 +115,7 @@ class Sill:
             nineLivesLine=self.nineLivesLine,
         )
         env.filters["local"] = lambda moment, fmt="%H:%M": moment.astimezone(self.tz).strftime(fmt) if moment else "-"
+        env.filters["typeset"] = typeset
         env.filters["bl"] = BodyLanguage.parse
         env.filters["ago"] = (
             lambda moment: glue(duration((self.clock() - moment).total_seconds())) if moment else "never"

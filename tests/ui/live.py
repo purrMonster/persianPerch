@@ -435,7 +435,7 @@ def main() -> int:  # noqa: PLR0912 - one long scripted walk through the pages
                     )
             outside.goto(BASE + "/", wait_until="networkidle")
             outside.screenshot(path=f"{OUT}/overview-m4-{view}.png", full_page=True)
-            text = outside.inner_text("main")
+            text = outside.inner_text("main").replace("\u00a0", " ")  # a number and its unit are glued
             check(
                 f"the overview at {view} shows glare, disks and binocs",
                 all(w in text for w in ("Endpoints", "Disks", "Outside", "5 of 7 answering")),
