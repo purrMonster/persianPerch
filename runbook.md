@@ -45,6 +45,56 @@ changes can be made later without re-deriving the reasoning. How to write entrie
 - [x] Owner to decide: an app in a node's `APPS` that was never started is a hiss, "not found". **Quiet until perch has seen it run once** (owner, 2026-12-24, on a decision card; 2026-12-24 never-started entry)
 - [ ] When fastapi is next bumped: check whether it imports `opentelemetry.logs`, then raise or drop the `opentelemetry-api` pin (agent; 2026-12-24 entry)
 - [ ] Owner: work through `integration/ROLLOUT.md` (rewritten 2026-10-14 for the rebuilt fleet): the deploy and the drills are the owner's. Brought up to date 2026-12-24 for the new fleet layout; it needs a new perch release first, step B0 (2026-12-24 entry)
+- [ ] Owner: review the UI rework (2026-12-24 UI entry, ADR 0013): cool neutrals, Fira fonts, no serif or coral
+
+---
+
+## 2026-12-24 — the UI, reworked with the owner's four design skills
+
+**Context.** The owner asked for a rework of the UI with `design-critique`, `design-taste-frontend`, `ui-ux-pro-max` and
+`ui-typography`. The critique, from screenshots of every page with seeded data:
+- The overview said the same trouble three times and the fleet's state twice; it was long, with half its main column
+  empty beside a stack of side cards, and one node alone on a grid's last row.
+- Everything sat on the same beige card, so nothing stood out. On groom, 56 bright green discs outshouted 2 failures.
+- A node's page broke app names mid-word in a narrow column, because image digests took the width.
+- Event rows had three pill shapes each; the trail had 11 filters without a label; text was 12 to 14 px.
+
+**Decided** (all of it in docs/06, with the reasons where the skills disagree).
+- **The cream, serif and coral look of 2026-10 is retired.** It came from `design-analysis`, which isn't in the owner's
+  list, and design-taste-frontend names it as the default to avoid. Now: cool neutrals, sans only, and no colour that isn't
+  a state; buttons are outlined. Names, routes, navigation, the logo and the bodyLanguage glyphs are unchanged.
+- **Fira Sans and Fira Code, served by perch** (ADR 0013). This overrides "no web fonts": the reason for that rule was
+  to ask nothing of the internet, and that still holds.
+- **Curly quotes and apostrophes on every page.** docs/06 had left this to the owner; ui-typography settles it. Stored
+  event text stays plain.
+- **Things that need a look are filled, the rest is quiet;** the overview's title is the verdict; nodes are rows that
+  compare; the side senses are one card.
+- **The mockups keep the old look** in their own `mockups/mockups.css`: they record what the owner approved.
+- **AGENTS.md §3.1 and CLAUDE.md rule 8 now name the owner's four skills;** web-design-guidelines stays the review.
+
+**Done.** `perch.css` rewritten; the templates; the `typeset` filter in `sill.py`; four font files with licences;
+docs/06, ADR 0013. No route, sense, alert or setting changed. Not part of release 0.2.0.
+
+**Verified** (cloud workspace, Python 3.12, fleet at `31954ba`, Chromium).
+- pytest, every file, in four parallel parts: all pass. `ruff check .`: clean.
+- `tests/ui/shoot.py`: 55 passed, 0 failed. It now also opens the 90-night grid, and every page at 320 and 768 px.
+- `tests/ui/live.py`: all ok (176 checks). Its first runs found three faults, now fixed: a refresh made the browser jump to
+  the end of the page (`overflow-anchor`), the "!" in a failed night was too thin, and the check itself read
+  "833 d" with a plain space.
+- Also found and fixed: `/groom?nights=30` and `90` scrolled the page sideways.
+- Contrast measured for every pair in both themes (docs/06 §4): the lowest text is 4.8:1.
+
+web-design-guidelines over the changed templates and `perch.css`:
+- `live/node.html`, `live/app.html`: column headers had no `scope` → **fixed**.
+- `trail.html`: a list over 50 rows isn't virtualised → **not applied**: plain rows drawn on the server.
+- Dates not from `Intl`, sentence-case headings → **not applied**, docs/06 §2.
+- Focus, labels, `touch-action`, `color-scheme`, `theme-color`, reduced motion, font preload: pass.
+
+**Not done / next.**
+- [ ] `scripts/test.ps1` (containers and the budget drill): there is no Docker here. CI runs its tests on the pull request
+- [ ] Owner: review the pull request; a real phone is worth a look. To keep the old look, don't merge it
+
+— Claude (Claude Code, cloud session, claude-opus-5-6), for the owner
 
 ---
 

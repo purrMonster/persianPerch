@@ -100,7 +100,7 @@ def test_an_exited_app_is_the_first_thing_on_the_overview(live):
     live.look(2)
     html = page(live, "/")
     assert "fleet: hiss" in html and "Needs a look" in html
-    assert 'class="card attention bl-hiss"' in html
+    assert 'class="card attention bl-hiss look"' in html
     assert 'href="/tree/grinder/n8n"' in html
     assert html.count("exited (code 137: killed, often out of memory)") >= 2  # the list and grinder's own card
     assert "for 30 s" in html  # how long, in the same words as the app page's "hiss for ..."
@@ -167,7 +167,7 @@ def test_a_node_page_has_vitals_and_other_containers(live):
     html = page(live, "/tree/grinder")
     assert "Vitals" in html and "6.4 of 16.0 GB" in html  # 40 % of the fake's 16 GB
     assert "250.0 of 500.0 GB" in html and "2.3.2" in html and "Komodo Periphery" in html
-    assert "Other containers" in html and "stray-test" in html and "don't count toward the node" in html
+    assert "Other containers" in html and "stray-test" in html and "don’t count toward the node" in html
     assert "paperless" in html and "healthy" in html  # live state per app in the apps table
     assert '<th scope="row" class="mono"><a id="app-n8n" href="/tree/grinder/n8n">n8n/</a></th>' in html
 
@@ -192,7 +192,7 @@ def test_a_node_purr_cannot_see_says_why_instead_of_a_bare_empty_state(live):
     live.look(3)
     node = page(live, "/tree/grinder")
     assert "No vitals until purr can see grinder." in plain(node)
-    assert node.count("grinder isn't answering") == 1  # the reason is the note's, not repeated
+    assert node.count("grinder isn’t answering") == 1  # the reason is the note's, not repeated
 
 
 # -- when purr can't see ------------------------------------------------------------------------------
@@ -204,9 +204,9 @@ def test_purr_that_stopped_answering_is_late_and_the_page_says_how_late(live):
     live.look(6)
     html = page(live, "/")
     assert "purr is late: no successful cycle for" in html
-    assert "Can't reach Komodo (connection refused or no route to it). Check PERCH_PURR_URL" in html  # and what to do
+    assert "Can’t reach Komodo (connection refused or no route to it). Check PERCH_PURR_URL" in html  # and what to do
     assert re.search(r"purr late, \d+ (s|min) ago", html)  # the pill: severity in words
-    assert "apps unknown: purr can't see them." in html
+    assert "apps unknown: purr can’t see them." in html
     assert "fleet: tailFlick" in html or "fleet: unknown" in html
     attention = html.split("Needs a look")[1].split("</section>")[0]
     assert "grinder/n8n" not in attention  # no false blame on any app
@@ -217,7 +217,7 @@ def test_purr_that_never_answered_is_not_called_starting(live):
     live.look(8)  # four minutes without one good look
     html = page(live, "/")
     assert "purr late, no answer yet" in html and "purr starting" not in html
-    assert "purr hasn't had an answer from Komodo yet" in html
+    assert "purr hasn’t had an answer from Komodo yet" in html
 
 
 def test_one_unknown_app_is_not_called_apps(live):
@@ -225,7 +225,7 @@ def test_one_unknown_app_is_not_called_apps(live):
     live.w.trail.setState("app:grinder/n8n", "unknown", title="no data")
     # a single app grey while purr is healthy: Komodo simply doesn't list it
     html = page(live, "/")
-    assert "1 app unknown: Komodo doesn't list its containers." in html
+    assert "1 app unknown: Komodo doesn’t list its containers." in html
     assert "1 apps" not in html
 
 
@@ -234,13 +234,13 @@ def test_purr_not_configured_is_said_plainly(fleetRepo, fleetTree, tmp_path, clo
     trail = ScentTrail(cfg.trailDb, clock=clock)
     with TestClient(createApp(cfg, trail=trail, tree=fleetTree, clock=clock, collectors=[])) as client:
         html = page(client, "/")
-        assert "purr off" in html and "purr isn't watching yet" in html
+        assert "purr off" in html and "purr isn’t watching yet" in html
         apps = sum(len(n.apps) for n in fleetTree.fleet().nodes)
-        why = "purr isn't configured (set PERCH_PURR_URL, PERCH_PURR_KEY and PERCH_PURR_SECRET)."
+        why = "purr isn’t configured (set PERCH_PURR_URL, PERCH_PURR_KEY and PERCH_PURR_SECRET)."
         assert f"{apps} apps unknown: {why}" in html
         assert "Nothing needs a look" not in html  # it can't say that when it can't see
         assert "no data yet" in html and "apps, no live data" in html  # not "0/9 apps up"
-        assert "purr hasn't seen this app's containers yet" in page(client, "/tree/grinder/n8n")
+        assert "purr hasn’t seen this app’s containers yet" in page(client, "/tree/grinder/n8n")
     trail.close()
 
 
@@ -272,7 +272,7 @@ def test_a_wrong_address_gets_a_page_not_json(live):
     response = live.get("/tree/nosuchnode")
     assert response.status_code == 404 and response.headers["content-type"].startswith("text/html")
     html = htmllib.unescape(response.text)
-    assert "<h1>Not found</h1>" in html and "perch doesn't know a node with that name." in html
+    assert "<h1>Not found</h1>" in html and "perch doesn’t know a node with that name." in html
     assert 'href="/tree"' in html and 'href="/"' in html  # and a way on
     assert '"detail"' not in html
     assert "fleet: " in html  # the full page chrome, since the fleet is readable
@@ -285,8 +285,8 @@ def test_the_error_page_works_when_the_fleet_repo_cannot_be_read(fleetTree, tmp_
         response = client.get("/tree")
         html = htmllib.unescape(response.text)
         assert response.status_code == 503 and response.headers["content-type"].startswith("text/html")
-        assert "perch can't read its source" in html and "PERCH_REPO_DIR" in html
-        assert "can't read the fleet repo" in html  # the footer says it too
+        assert "perch can’t read its source" in html and "PERCH_REPO_DIR" in html
+        assert "can’t read the fleet repo" in html  # the footer says it too
         health = client.get("/healthz")  # machines still get JSON
         assert health.status_code == 503 and health.json()["ok"] is False
     trail.close()
