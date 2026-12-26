@@ -6,6 +6,13 @@ every change are in [runbook.md](runbook.md), by date.
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-26
+
+A security fix. kitten is unchanged and stays 0.2.0.
+
+- The Acknowledge reply from the page escapes the litter's name. It comes from a kitten's report and used to go
+  into the htmx answer as raw HTML (#21).
+
 ## [0.2.0] - 2026-12-25
 
 perch reads the fleet as it is since its 2026-11 rebuild. Not deployed yet: this is the first version that can be.
