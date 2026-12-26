@@ -4,8 +4,8 @@ write only perch's own database, and all either can do is stop one litter's repe
 from __future__ import annotations
 
 from collections import deque
-from html import escape
 from datetime import datetime, timedelta
+from html import escape
 from urllib.parse import parse_qs, urlsplit
 
 from fastapi import FastAPI, HTTPException, Request
