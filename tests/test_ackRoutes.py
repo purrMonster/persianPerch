@@ -85,6 +85,14 @@ def test_with_htmx_the_answer_is_one_line_not_a_page(rig):
     assert r.text.startswith('<span class="acked small" tabindex="-1" autofocus>Acknowledged at 07:00')
 
 
+def test_the_htmx_answer_escapes_the_litters_name(rig):
+    # A litter's name is its key's label, which comes from a kitten's report, so it is never trusted as HTML.
+    lt = hiss(rig, key="app:grinder/<img src=x onerror=alert(1)>")
+    r = rig.post(f"/ack/{lt.litterId}", data=form(rig, lt), headers={**SAME, "HX-Request": "true"})
+    assert r.status_code == 200
+    assert "<img" not in r.text and "&lt;img src=x onerror=alert(1)&gt;" in r.text
+
+
 def test_acknowledging_twice_is_harmless_and_said_once(rig):
     lt = hiss(rig)
     data = form(rig, lt)
