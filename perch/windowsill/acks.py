@@ -4,6 +4,7 @@ write only perch's own database, and all either can do is stop one litter's repe
 from __future__ import annotations
 
 from collections import deque
+from html import escape
 from datetime import datetime, timedelta
 from urllib.parse import parse_qs, urlsplit
 
@@ -55,7 +56,7 @@ def installAcks(app: FastAPI, sill: Sill) -> None:
             # tabindex and autofocus: the button that had focus is gone, htmx moves focus to the line that replaced it
             return HTMLResponse(
                 f'<span class="acked small" tabindex="-1" autofocus>Acknowledged at {when}</span>'
-                f'<div id="announce" hx-swap-oob="innerHTML">Acknowledged {found.name} at {when}.</div>'
+                f'<div id="announce" hx-swap-oob="innerHTML">Acknowledged {escape(found.name)} at {when}.</div>'
             )
         return RedirectResponse("/", status_code=303)
 
