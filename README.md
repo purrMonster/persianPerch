@@ -15,11 +15,10 @@ smart-home events (**whiskers**), endpoints and the outside web (**glare** / **b
 and every backup (**groom**). Severity speaks body language: **slowBlink**, **earTwitch**,
 **tailFlick**, **hiss**.
 
-Status: **v0.1.0 released, not deployed yet** (2026-10-15). The image is
-`ghcr.io/purrmonster/persian-perch:0.1.0`; every sense is tested against fakes and the pinned fleet repo, and the
-image runs under cellar's limits against a copy of the fleet. Nothing has met a real Komodo, Gatus, Scrutiny or Home
-Assistant yet: that is [ROLLOUT.md](integration/ROLLOUT.md)'s drills.
-Live status: the runbook's Backlog.
+Status: **0.2.1** (2026-12-26) is the latest release and the version the fleet pins, as
+`ghcr.io/purrmonster/persian-perch:0.2.1`. 0.2.0 was the first to read the fleet's layout since its November rebuild;
+[CHANGELOG.md](CHANGELOG.md) has what changed. The drills against a real Komodo, Gatus, Scrutiny and Home Assistant
+are in [ROLLOUT.md](integration/ROLLOUT.md), and the runbook's Backlog has the live status.
 
 Tests (containers only, on roastery): `powershell -ExecutionPolicy Bypass -File scripts\test.ps1`.
 On GitHub, `.github/workflows/ci.yml` runs the Linux part on every push and pull request; a `v*` tag publishes the
@@ -49,3 +48,7 @@ image `ghcr.io/purrmonster/persian-perch` ([CHANGELOG.md](CHANGELOG.md), `releas
 | **meow** | alerts (ntfy, email) |
 | **litter** | the events of one incident, alerted once |
 | **nineLives** | the outside heartbeat that watches the watcher |
+
+## How this was built
+
+Claude Code wrote most of this code, working from the specs and the rules in [AGENTS.md](AGENTS.md) that I set. Nothing reached `main` without my review and merge.
