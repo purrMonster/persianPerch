@@ -76,13 +76,14 @@ and record.
 ### 3.1 UI work: the owner's design skills, every time
 
 Any change to `perch/windowsill/` (templates, CSS, static files) or `mockups/` must follow
-these skills: the four the owner named on 2026-12-24, and the review. They come with the owner's Claude account;
+these skills: the look the owner chose on 2026-12-29, the four he named on 2026-12-24, and the review. They come with the owner's Claude account;
 a copy may sit in `.claude/skills/` (gitignored: third-party texts, public repo).
 
 | Skill | Use it for | Limits in this project |
 |---|---|---|
+| `house-blend-design` | the look itself: its **lamp** values, shared with tabbyTally | perch keeps its names for senses and levels, and Fira Code for quoted text (docs/06 §2). |
 | `design-critique` | first: what is wrong with the page as it is, from screenshots | Say what the change fixes in the runbook. |
-| `design-taste-frontend` | anti-default discipline: one accent, one radius scale, full loading/empty/error states, contrast, the copy audit | It is written for landing pages. **Never** take its stack defaults (React, Next.js, Tailwind, Motion, icon libraries, fonts from a CDN): this stays Jinja2 + htmx + one CSS file. Its hero, bento, marquee and eyebrow rules don't apply. |
+| `design-taste-frontend` | anti-default discipline: one accent, one radius per role, full loading/empty/error states, contrast, the copy audit | It is written for landing pages. **Never** take its stack defaults (React, Next.js, Tailwind, Motion, icon libraries, fonts from a CDN): this stays Jinja2 + htmx + one CSS file. Its hero, bento, marquee and eyebrow rules don't apply. |
 | `ui-ux-pro-max` | dashboard patterns, touch targets, contrast, charts | Tokens live only in `perch.css`; don't save its generated design system into the repo. Keep private data out of its queries. |
 | `ui-typography` | quotes, spacing, sizes, line length | No en or em dashes on the page (docs/06 §2). |
 | `web-design-guidelines` | the review: fetch the guidelines fresh from its source URL and check every changed file | Run it before every milestone gate that touched the UI. Fix each finding, or record in the runbook why it doesn't apply. |

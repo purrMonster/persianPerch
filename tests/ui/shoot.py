@@ -15,6 +15,8 @@ BASE = os.environ.get("PERCH_URL", "http://perch:8080")
 OUT = os.environ.get("OUT_DIR", "/out")
 PAGES = {
     "perch": "/",
+    "perch-next": "/?look=node:cellar",
+    "senses": "/senses",
     "catTree": "/tree",
     "catTree-node": "/tree/percolator",
     "catTree-app": "/tree/percolator/authelia",

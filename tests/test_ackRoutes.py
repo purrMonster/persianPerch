@@ -41,11 +41,11 @@ def hiss(rig, key="app:grinder/n8n", title="n8n exited"):
 
 
 def form(rig, litter):
-    """The Acknowledge form the overview shows for a litter, as a browser would submit it."""
-    html = rig.get("/").text
+    """The Acknowledge form the senses page shows for a litter, as a browser would submit it."""
+    html = rig.get("/senses").text
     pattern = rf'<form class="ack"[^>]*action="/ack/{re.escape(litter.litterId)}".*?name="csrf" value="([^"]+)"'
     match = re.search(pattern, html, re.S)
-    assert match, "the overview has no Acknowledge form for this litter"
+    assert match, "the senses page has no Acknowledge form for this litter"
     return {"csrf": match[1]}
 
 
@@ -60,12 +60,23 @@ def events(rig):
 # -- the page --------------------------------------------------------------------------------------
 
 
-def test_the_overview_shows_an_acknowledge_button_for_a_hiss(rig):
+def test_the_senses_page_shows_an_acknowledge_button_for_a_hiss(rig):
     lt = hiss(rig)
-    html = rig.get("/").text
+    html = rig.get("/senses").text
     assert 'id="alerts"' in html and "Acknowledge</button>" in html
     assert lt.litterId in html and "not pushed yet" in html
     assert "hx-post=" in html and "hx-on" not in html  # ADR 0003: no hx-on, no eval
+
+
+def test_the_overview_offers_the_same_button_for_the_one_thing_it_shows(rig):
+    lt = hiss(rig)
+    assert "Acknowledge</button>" not in rig.get("/").text  # an alert for something that isn't wrong now
+    rig.trail.setState("app:grinder/n8n", B.hiss, title="exited", seenAt=rig.clock())
+    html = rig.get("/").text
+    assert html.count("Acknowledge</button>") == 1 and f'action="/ack/{lt.litterId}"' in html
+    rig.store.update(lt.litterId, ackedAt=rig.clock())
+    html = rig.get("/").text
+    assert "Acknowledge</button>" not in html and "Acknowledged " in html
 
 
 def test_the_page_acknowledges_with_its_csrf_token_and_a_same_origin_post(rig):
@@ -75,7 +86,7 @@ def test_the_page_acknowledges_with_its_csrf_token_and_a_same_origin_post(rig):
     found = rig.store.get(lt.litterId)
     assert found.ackedAt is not None and found.ackedVia == "from the page"
     assert events(rig) == ["acknowledged from the page: grinder/n8n: n8n exited"]
-    assert "acknowledged" in rig.get("/").text and "Acknowledge</button>" not in rig.get("/").text
+    assert "acknowledged" in rig.get("/senses").text and "Acknowledge</button>" not in rig.get("/senses").text
 
 
 def test_with_htmx_the_answer_is_one_line_not_a_page(rig):
@@ -273,7 +284,7 @@ def test_the_alerts_card_says_what_meow_is_holding_and_what_waits_for_the_digest
     now = rig.clock()
     waiting = rig.store.create("node:cellar", "state", B.tailFlick, "cellar: disk 88 % full", 1, now=now, digest=True)
     ear = rig.store.create("app:cellar/scrutiny", "state", B.earTwitch, "starting", 1, now=now, digest=True)
-    html = rig.get("/").text
+    html = rig.get("/senses").text
     assert "held back by the rate limit; it goes out as the limit allows" in html
     assert "waiting for the 07:30 digest (quiet hours)" in html
     assert "1 alert is held back" in html and "2 notices wait for the morning digest" in html
@@ -282,10 +293,10 @@ def test_the_alerts_card_says_what_meow_is_holding_and_what_waits_for_the_digest
 
 
 def test_the_card_without_a_meow_that_can_push_says_what_is_missing(rig):
-    html = rig.get("/").text
+    html = rig.get("/senses").text
     assert "Nothing is being pushed." in html or "meow isn’t pushing yet" in html
 
 
 def test_the_live_fragment_carries_the_card_too(rig):
     lt = hiss(rig)
-    assert lt.litterId in rig.get("/live/overview").text
+    assert lt.litterId in rig.get("/live/senses").text

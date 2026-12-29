@@ -6,6 +6,13 @@ every change are in [runbook.md](runbook.md), by date.
 
 ## [Unreleased]
 
+- A new look, shared with the other purrBrews apps (docs/06, ADR 0014): one warm light, glass cards, Figtree. The overview is
+  a cat tree: a branch per node, a bead per app, and the cat sits where something needs a look. It shows one such
+  thing at a time, with Acknowledge; "Show next" goes on to the next.
+- New page `/senses`, "Everything perch watches": the whole list, alerts, backups, endpoints, disks, home and outside, which were
+  on the overview. CPU, RAM and disk with their history are on each node's page only; the 24 h lines are gone.
+- A state is a glyph and a word; red, amber, green and blue are gone.
+
 ## [0.2.1] - 2026-12-26
 
 A security fix. kitten is unchanged and stays 0.2.0.

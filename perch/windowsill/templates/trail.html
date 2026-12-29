@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import dot, event %}
+{% from "_macros.html" import event %}
 {% block title %}scentTrail{% endblock %}
 {% block head %}<script src="/static/vendor/htmx-ext-sse-2.2.4.min.js" defer></script><script src="/static/trail-live.js" defer></script>{% endblock %}
 {% block main %}
@@ -11,11 +11,11 @@
 {%- for s in SENSES %}<label class="chip" title="{{ SENSE_MEANING[s] }}"><input type="checkbox" name="sense" value="{{ s }}"{{ ' checked' if s in senses }}>{{ s }}</label>{% endfor -%}
 </div></div>
 <div class="group" role="group" aria-labelledby="f-level"><span id="f-level">Levels</span><div class="chips" translate="no">
-{%- for lv in LEVELS %}<label class="chip" title="{{ lv.meaning }}"><input type="checkbox" name="level" value="{{ lv.value }}"{{ ' checked' if lv.value in levels }}>{{ dot(lv) }}{{ lv.value }}</label>{% endfor -%}
+{%- for lv in LEVELS %}<label class="chip" title="{{ lv.meaning }}"><input type="checkbox" name="level" value="{{ lv.value }}"{{ ' checked' if lv.value in levels }}>{{ lv.value }}</label>{% endfor -%}
 </div></div>
 <div class="group"><span id="f-hours">Going back</span><div class="chips">
 <select name="hours" aria-labelledby="f-hours">{% for h, label in [(24,'24 h'),(48,'48 h'),(168,'7 days'),(720,'30 days'),(2160,'90 days')] %}<option value="{{ h }}"{{ ' selected' if h == hours }}>{{ label }}</option>{% endfor %}</select>
-<button class="button" type="submit">Apply Filters</button>
+<button class="button primary" type="submit">Apply filters</button>
 </div></div>
 </form>
 <div class="card">
@@ -25,6 +25,6 @@
 </section>
 {%- if events %}{% set ns = namespace(day=None) %}
 {%- for s in events %}{% set day = s.seenAt|local('%A %d %b') %}{% if day != ns.day %}{% if ns.day %}</ul>{% endif %}<h2 class="dayhead">{{ day }}</h2><ul class="feed" role="list">{% set ns.day = day %}{% endif %}{{ event(s, fleet) }}{% endfor %}</ul>
-{%- else %}<p class="empty" style="margin-top:20px">Nothing on the trail for these filters yet.</p>{% endif %}
+{%- else %}<p class="empty">Nothing on the trail for these filters yet.</p>{% endif %}
 </div>
 {% endblock %}

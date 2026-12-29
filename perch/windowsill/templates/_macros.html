@@ -3,10 +3,6 @@
 {%- set bl = level|bl -%}
 <span class="badge bl-{{ bl.value }}" title="{{ bl.value }}: {{ bl.meaning }}"><i aria-hidden="true">{{ bl.icon }}</i>{% if text and bl.value not in text %}<span class="sr">{{ bl.value }}: </span>{% endif %}{{ text|typeset if text else bl.value }}</span>
 {%- endmacro %}
-{% macro dot(level) -%}
-{%- set bl = level|bl -%}
-<span class="dot bl-{{ bl.value }}" title="{{ bl.value }}: {{ bl.meaning }}" role="img" aria-label="{{ bl.value }}"></span>
-{%- endmacro %}
 {# a state shown with no level word beside it: the level’s glyph, coloured (never colour alone, docs/06 7 rule 2) #}
 {% macro mark(level) -%}
 {%- set bl = level|bl -%}
@@ -26,7 +22,7 @@
    them ride along in a fragment, so the header refreshes with the region (htmx out-of-band swap) #}
 {% macro headerPill(status, oob=False) -%}
 {%- if status %}{% set pill = purrPill(status) -%}
-<span id="purr-pill" class="pill hide-sm" translate="no" title="{{ pill.title|typeset }}"{% if oob %} hx-swap-oob="true"{% endif %}>{{ dot(pill.level) }}{{ pill.text|typeset }}</span>
+<span id="purr-pill" class="pill" translate="no" title="{{ pill.title|typeset }}"{% if oob %} hx-swap-oob="true"{% endif %}>{% if pill.level.rank >= BodyLanguage.tailFlick.rank %}{{ mark(pill.level) }}{% endif %}{{ pill.text|typeset }}</span>
 {%- endif %}
 {%- endmacro %}
 {% macro fleetBadge(status, oob=False) -%}
@@ -46,11 +42,15 @@
 <span class="row">{{ badge(BodyLanguage.unknown) }}<span>{{ BodyLanguage.unknown.meaning }}</span></span>
 </div>
 {%- endmacro %}
+{# one row of the overview’s short list: what it is, how it goes in words, the figure, and where to read more #}
+{% macro watchRow(id, href, name, detail, figure, level=None) -%}
+<li><a class="watch" id="{{ id }}" href="{{ href }}"><span class="body"><b>{{ name }}</b><span class="soft">{% if level and level.rank >= BodyLanguage.tailFlick.rank %}{{ mark(level) }} {% endif %}{{ detail|typeset }}</span></span>{% if figure %}<span class="num">{{ figure|typeset }}</span>{% endif %}</a></li>
+{%- endmacro %}
 {# the one action perch has: Acknowledge stops a litter’s repeats. Works without JavaScript (a plain form post);
    with htmx the form is replaced by one line. The CSRF token is signed per litter (ADR 0005). #}
-{% macro ackForm(lt, csrf) -%}
+{% macro ackForm(lt, csrf, main=False) -%}
 <form class="ack" method="post" action="/ack/{{ lt.litterId }}" hx-post="/ack/{{ lt.litterId }}" hx-swap="outerHTML">
-<input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit" class="button" id="ack-{{ lt.litterId }}" aria-label="Acknowledge {{ lt.name }}">Acknowledge</button></form>
+<input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit" class="button{{ ' primary' if main }}" id="ack-{{ lt.litterId }}" aria-label="Acknowledge {{ lt.name }}">Acknowledge</button></form>
 {%- endmacro %}
 {# one event: when, how bad, which sense, about what, what happened. CSS lays it out in one line where there is
    room and in three where there isn’t; the source order is the reading order #}
@@ -86,7 +86,7 @@
 {# glare: Gatus’s endpoints. Problems are listed in words; the ones that passed are a count. #}
 {% macro glareCard(status, on) -%}
 {%- set eps = status.glare() -%}
-<section class="sense" id="glare"><h2>Endpoints <span class="faint" translate="no">glare</span></h2>
+<section class="card" id="glare"><h2>Endpoints <span class="faint" translate="no">glare</span></h2>
 {%- if not on %}<p class="empty">glare isn’t watching: it needs <span class="mono" translate="no">PERCH_GLARE_URL</span> and the <span class="mono" translate="no">sphynx</span> login for Gatus.</p>
 {%- elif not eps %}<p class="empty">glare is waiting for its first look at Gatus. Endpoints appear here when it has read them.</p>
 {%- else %}
@@ -103,7 +103,7 @@
 {%- endmacro %}
 {# disks: Scrutiny’s drives, one line each #}
 {% macro disksCard(disks, on, fleet) -%}
-<section class="sense" id="disks"><h2>Disks <span class="faint" translate="no">Scrutiny</span></h2>
+<section class="card" id="disks"><h2>Disks <span class="faint" translate="no">Scrutiny</span></h2>
 {%- if not on %}<p class="empty">Drive health isn’t watched: it needs <span class="mono" translate="no">PERCH_DISKS_URL</span>.</p>
 {%- elif not disks %}<p class="empty">Waiting for the first look at Scrutiny. Drives appear here once it has them.</p>
 {%- else %}
@@ -117,7 +117,7 @@
 {# whiskers: the smart-home entities on the owner’s list. Anything not in its usual state is listed in words. #}
 {% macro whiskersCard(status, on) -%}
 {%- set items = status.whiskers() -%}
-<section class="sense" id="whiskers"><h2>Home <span class="faint" translate="no">whiskers</span></h2>
+<section class="card" id="whiskers"><h2>Home <span class="faint" translate="no">whiskers</span></h2>
 {%- if not on %}<p class="empty">whiskers isn’t watching: it needs <span class="mono" translate="no">PERCH_WHISKERS_URL</span>, <span class="mono" translate="no">PERCH_WHISKERS_TOKEN</span> and the entity list.</p>
 {%- elif not items %}<p class="empty">whiskers is waiting for its first look at Home Assistant. The sensors on your list appear here when it has them.</p>
 {%- else %}
@@ -135,7 +135,7 @@
 {% macro binocsCard(status, on, releases) -%}
 {%- set tunnel = status.tunnel() -%}
 {%- set speed = status.states.get('binocs:speedtest') -%}
-<section class="sense" id="binocs"><h2>Outside <span class="faint" translate="no">binocs</span></h2>
+<section class="card" id="binocs"><h2>Outside <span class="faint" translate="no">binocs</span></h2>
 <dl class="kv">
   <dt>tunnel</dt><dd>{% if tunnel %}{{ mark(tunnel.bodyLanguage) }} {{ tunnel.title|typeset }}{% else %}<span class="muted">Gatus has no check named cloudflare tunnel yet</span>{% endif %}</dd>
   <dt>speedtest</dt><dd>{% if speed %}{{ mark(speed.bodyLanguage) }} {{ speed.title|typeset }}{% else %}<span class="muted">not configured: <span class="mono" translate="no">PERCH_BINOCS_SPEEDTEST_URL</span> and its token</span>{% endif %}</dd>
@@ -143,7 +143,7 @@
 </dl>
 {%- set newer = [] %}{% for s in status.binocs() if s.subject.startswith('binocs:release/') %}{% set _ = newer.append(s) %}{% endfor %}
 {%- if newer %}
-<ul class="lines" role="list" style="margin-top:10px">
+<ul class="lines more" role="list">
 {%- for s in newer[:8] %}
   <li>{{ mark(s.bodyLanguage) }}<span><span class="mono" translate="no">{{ s.title }}</span> <span class="faint">{{ (s.detail or {}).usedBy|join(', ') }}</span></span></li>
 {%- endfor %}

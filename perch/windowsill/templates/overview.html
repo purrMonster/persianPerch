@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}perch overview{% endblock %}
 {% block main %}
-<div id="live" hx-get="/live/overview" hx-trigger="every 30s" hx-include="#seen" hx-swap="innerHTML">
+<div id="live" hx-get="/live/overview{{ liveQuery }}" hx-trigger="every 30s" hx-include="#seen" hx-swap="innerHTML">
 {%- include "live/overview.html" %}
 </div>
 {% endblock %}

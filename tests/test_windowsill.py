@@ -28,7 +28,8 @@ def client(fleetRepo, fleetTree, tmp_path, clock):
     trail.close()
 
 
-PAGES = ["/", "/tree", "/tree/percolator", "/tree/percolator/authelia", "/tree/docs/runbook.md", "/groom", "/trail"]
+PAGES = ["/", "/senses", "/tree", "/tree/percolator", "/tree/percolator/authelia", "/tree/docs/runbook.md"]
+PAGES += ["/groom", "/trail"]
 
 
 @pytest.mark.parametrize("url", PAGES)
@@ -186,18 +187,18 @@ def test_the_templates_own_copy_has_no_straight_apostrophes():
 
 
 def test_every_font_the_stylesheet_names_is_vendored_with_its_licence(client):
-    """ADR 0013: the page loads nothing from outside, and a renamed file would only show as a silent fallback."""
+    """ADR 0013, 0014: the page loads nothing from outside, and a renamed file would only show as a silent fallback."""
     from conftest import ROOT
 
     css = client.get("/static/perch.css").text
     fonts = re.findall(r'url\(([^)]+)\) format\("woff2"\)', css)
     preloaded = re.findall(r'<link rel="preload" href="([^"]+)" as="font"', client.get("/").text)
-    assert len(fonts) == 4 and preloaded and set(preloaded) <= set(fonts)
+    assert len(fonts) == 2 and preloaded and set(preloaded) <= set(fonts)
+    adrs = "".join(p.read_text(encoding="utf-8") for p in (ROOT / "docs/adr").glob("001[34]-*.md"))
     for url in fonts:
         assert url.startswith("/static/vendor/") and client.get(url).content[:4] == b"wOF2", url
-        adr = (ROOT / "docs/adr/0013-fira-fonts-vendored.md").read_text(encoding="utf-8")
-        assert hashlib.sha256(client.get(url).content).hexdigest() in adr, url
-    for family in ("fira-sans-5.3.1", "fira-code-5.3.1"):
+        assert hashlib.sha256(client.get(url).content).hexdigest() in adrs, url
+    for family in ("figtree-6.0.0", "fira-code-5.3.1"):
         assert "SIL Open Font License" in client.get(f"/static/vendor/{family}.LICENSE").text
 
 

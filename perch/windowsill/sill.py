@@ -26,7 +26,7 @@ from ..collectors import Runner
 from ..litters import Litters
 from ..meow import Meow
 from ..nineLives import NineLives, footerLine
-from ..rollup import Status
+from ..rollup import Attention, Status
 from ..scentTrail import SENSES, ScentTrail, parseUtc
 from ..senses.binocs import releasesSummary
 from ..senses.groom import Groom
@@ -68,6 +68,12 @@ def typeset(text: object) -> str:
     page does this. What scentTrail stores stays plain, so it can still be searched and compared."""
     plain = "" if text is None else str(text)
     return _UNIT.sub("\u00a0", _QUOTED.sub("\u201c\\1\u201d", _APOSTROPHE.sub("\u2019", plain)))
+
+
+def sentence(text: object) -> str:
+    """An event's title as a sentence of its own under the name it is about: "is restarting" is "Restarting"."""
+    plain = typeset(text).removeprefix("is ")
+    return plain[:1].upper() + plain[1:]
 
 
 def digest(parts: list[str]) -> str:
@@ -116,6 +122,7 @@ class Sill:
         )
         env.filters["local"] = lambda moment, fmt="%H:%M": moment.astimezone(self.tz).strftime(fmt) if moment else "-"
         env.filters["typeset"] = typeset
+        env.filters["sentence"] = sentence
         env.filters["bl"] = BodyLanguage.parse
         env.filters["ago"] = (
             lambda moment: glue(duration((self.clock() - moment).total_seconds())) if moment else "never"
@@ -298,7 +305,35 @@ class Sill:
 
     # -- the three live regions: their context, their signature and their sentence ----------------------------------
 
-    def overviewContext(self, fleet: Fleet, status: Status) -> Built:
+    def queue(self, status: Status, attention: list[Attention], look: str) -> dict:
+        """The one thing the overview asks about, and its place in the queue: the one ``look`` names (a link chose
+        it), or else the first nobody has acknowledged. ``node`` is where the cat sits."""
+        if not attention:
+            return {"item": None, "node": None}
+        litters = {lt.subject: lt for lt in self.store.open() if lt.level.rank >= BodyLanguage.tailFlick.rank}
+        waiting = [i for i, a in enumerate(attention) if not (a.subject in litters and litters[a.subject].ackedAt)]
+        named = [i for i, a in enumerate(attention) if a.subject == look]
+        at = (named or waiting or [0])[0]
+        item = attention[at]
+        litter = litters.get(item.subject)
+        kind, _, rest = item.subject.partition(":")
+        node = rest.partition("/")[0] if kind in ("app", "node", "groom", "kitten") else None
+        if kind == "disk":
+            hosts = (n.name for n in status.fleet.nodes if any(s.subject == item.subject for s in status.disks(n.name)))
+            node = next(hosts, None)
+        return {
+            "item": item,
+            "node": node,
+            "at": at + 1,
+            "of": len(attention),
+            "next": attention[(at + 1) % len(attention)] if len(attention) > 1 else None,
+            "litter": litter,
+            "csrf": ackTokens.csrfMint(self.csrfKey, litter.litterId, self.clock())
+            if litter and not litter.ackedAt
+            else None,
+        }
+
+    def overviewContext(self, fleet: Fleet, status: Status, look: str = "") -> Built:
         now = self.clock().astimezone(self.tz)
         hour = now.hour
         greeting = "Good morning" if 5 <= hour < 12 else "Good afternoon" if 12 <= hour < 17 else "Good evening"
@@ -319,24 +354,27 @@ class Sill:
         signature = digest([signature, *(f"{s.subject}={s.bodyLanguage.value}" for s in notices)])
         on = status.collectors()
         context = {
-            "sparks": {
-                n.name: self.sparks(
-                    n.name, status.vitals(n.name), span="24 h", table="5m", delta=timedelta(hours=24), cols=96
-                )
-                for n in fleet.nodes
-            },
             "glareOn": "glare" in on,
             "disksOn": "disks" in on,
             "whiskersOn": "whiskers" in on,
-            "binocsOn": "binocs" in on,
-            "releases": self.releasesInfo(),
             "greeting": greeting,
             "local": now,
-            "recent": self.trail.events(limit=8),
-            "alerts": self.alertsView(self.clock()),
+            "queue": self.queue(status, attention, look),
             **self.lastNightSummary(self.clock()),
         }
         return context, signature, f"Fleet is {level.value}. {needs}"
+
+    def sensesContext(self, fleet: Fleet, status: Status) -> Built:
+        """Everything the overview leaves out: the whole list of what needs a look, the alerts, and each sense."""
+        _, signature, said = self.overviewContext(fleet, status)
+        on = status.collectors()
+        context = {
+            **{f"{name}On": name in on for name in ("glare", "disks", "whiskers", "binocs")},
+            "releases": self.releasesInfo(),
+            "alerts": self.alertsView(self.clock()),
+            **self.lastNightSummary(self.clock()),
+        }
+        return context, signature, said
 
     def nodeContext(self, fleet: Fleet, status: Status, nodeName: str) -> Built:
         node = fleet.node(nodeName)

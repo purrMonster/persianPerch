@@ -1,12 +1,12 @@
 {% extends "base.html" %}
-{% from "_macros.html" import badge, dot, mark, note %}
+{% from "_macros.html" import badge, mark %}
 {% block title %}groom{% endblock %}
 {% block main %}
 <div class="pagehead">
-  <div><h1 translate="no">groom</h1><p class="lead">Did every backup run, and where are the copies? Silence is a hiss: a job that didn’t run shows red, not blank.</p></div>
+  <div><h1 translate="no">groom</h1><p class="lead">Did every backup run, and where are the copies? A job that didn’t run is a hiss, never a blank.</p></div>
   <div class="row wrapping">
     {%- if lastNight %}{{ badge(lastLevel, 'last night: ' ~ lastOk ~ ' of ' ~ lastNight|length) }}{% endif %}
-    <nav class="row wrapping" style="gap:8px" aria-label="Nights shown">
+    <nav class="row wrapping" aria-label="Nights shown">
     {%- for n in nightChoices %}<a class="chip{{ ' on' if n == nights else '' }}" href="/groom?nights={{ n }}"{% if n == nights %} aria-current="true"{% endif %}>{{ n }} nights</a>{% endfor %}
     </nav>
   </div>
@@ -15,7 +15,7 @@
 <div class="card"><p class="empty">catTree finds no backup schedule in the fleet repo: groom reads <span class="mono" translate="no">purrbrews-backup@.timer</span> and cellar’s restic timers, so there is nothing to expect yet.</p></div>
 {%- else %}
 {%- if unwatched %}
-<p class="blindnote">{{ dot(BodyLanguage.unknown) }}<span>Not watched yet: <span class="mono" translate="no">{{ unwatched|join(', ') }}</span>. groom judges a node once its kitten has a token, so these show a dash, never a false hiss.</span></p>
+<p class="blindnote">{{ mark(BodyLanguage.unknown) }}<span>Not watched yet: <span class="mono" translate="no">{{ unwatched|join(', ') }}</span>. groom judges a node once its kitten has a token, so these show a dash, never a false hiss.</span></p>
 {%- endif %}
 <div class="stack">
 <section class="card" aria-label="Nights">
@@ -35,7 +35,7 @@
     </tr>
   {%- endfor %}
   </tbody></table></div>
-  <ul class="lines" role="list" style="margin-top:14px">
+  <ul class="lines more" role="list">
   {%- for slot, job, c in problems %}
     <li>{{ mark(c.level) }}<span>{{ slot|local('%d %b') }}: <b translate="no">{{ job.node }} {{ job.label }}</b> {{ c.text|typeset }}</span></li>
   {%- else %}
@@ -47,8 +47,8 @@
   <div id="run" class="stack">
   {%- if picked %}{% set job, d, c = picked %}{% set run = c.run %}
     <section class="card">
-      <div class="row between wrapping"><h2 style="margin:0"><span translate="no">{{ job.node }}</span> {{ job.label }}, {{ d.strftime('%d %b') }}</h2>{{ badge(c.level, c.text) }}</div>
-      <dl class="kv" style="margin:12px 0 0">
+      <div class="row between wrapping"><h2><span translate="no">{{ job.node }}</span> {{ job.label }}, {{ d.strftime('%d %b') }}</h2>{{ badge(c.level, c.text) }}</div>
+      <dl class="kv">
         <dt>started</dt><dd class="num">{{ run.start|local('%d %b %H:%M:%S') }}{% if c.slot %} <span class="faint">(due {{ c.slot|local('%H:%M') }})</span>{% endif %}</dd>
         <dt>ended</dt><dd class="num">{{ run.end|local('%H:%M:%S') if run.end else 'not recorded' }}</dd>
         <dt>took</dt><dd class="num">{{ ((run.end - run.start).total_seconds()|span) if run.end else 'not recorded' }}</dd>

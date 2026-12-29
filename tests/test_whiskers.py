@@ -523,7 +523,7 @@ def test_the_overview_shows_the_home_card_and_a_leak_in_needs_a_look(fleetRepo, 
     )  # fmt: skip
     app = createApp(settings, trail=trail, tree=fleetTree, clock=clock, collectors=[Stub()])
     with TestClient(app) as c:
-        page = c.get("/").text
+        page = c.get("/senses").text
         assert 'id="whiskers"' in page and "2 sensors watched" in page
         assert "Kitchen leak sensor" in page and "wet" in page
         assert "Everything on the list is in its usual state" not in page
@@ -531,6 +531,6 @@ def test_the_overview_shows_the_home_card_and_a_leak_in_needs_a_look(fleetRepo, 
     plain = Settings(repoDir=fleetRepo, trailDb=tmp_path / "q.db")
     bare = createApp(plain, trail=off, tree=fleetTree, clock=clock, collectors=[])
     with TestClient(bare) as c:
-        assert "whiskers isn’t watching" in c.get("/").text
+        assert "whiskers isn’t watching" in c.get("/senses").text
     trail.close()
     off.close()

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}everything perch watches{% endblock %}
+{% block main %}
+<nav class="crumbs" aria-label="Breadcrumb"><a href="/" translate="no">perch</a> / everything perch watches</nav>
+<div class="pagehead"><div><h1>Everything perch watches</h1><p class="lead">What needs a look, what is being pushed, and what each sense saw last.</p></div></div>
+<div id="live" hx-get="/live/senses" hx-trigger="every 30s" hx-include="#seen" hx-swap="innerHTML">
+{%- include "live/senses.html" %}
+</div>
+{% endblock %}

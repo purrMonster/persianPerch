@@ -46,6 +46,49 @@ changes can be made later without re-deriving the reasoning. How to write entrie
 - [ ] When fastapi is next bumped: check whether it imports `opentelemetry.logs`, then raise or drop the `opentelemetry-api` pin (agent; 2026-12-24 entry)
 - [ ] Owner: work through `integration/ROLLOUT.md` (rewritten 2026-10-14 for the rebuilt fleet): the deploy and the drills are the owner's. Brought up to date 2026-12-24 for the new fleet layout; it needs a new perch release first, step B0 (2026-12-24 entry)
 - [ ] Owner: review the UI rework (2026-12-24 UI entry, ADR 0013): cool neutrals, Fira fonts, no serif or coral
+- [ ] Owner: review the cat tree redesign (2026-12-29 entry, ADR 0014)
+
+---
+
+## 2026-12-29 — The house blend look: a cat tree on the overview
+
+**Context.** The owner asked to redesign the UI with his `house-blend-design` skill, and to see drawings before code. Three
+directions were drawn, in its lamp look; he chose "Cat tree" on a decision card. It replaces the look of 2026-12-24.
+
+**Decided.**
+- **Lamp, not coat light:** the skill's own rule. perch answers "is everything all right?", not "who?".
+- **The overview shows one thing that needs a look, and the cat sits on that node's branch** (owner's choice of drawing).
+  "Show next" is a link (`/?look=`), so it works without JavaScript and survives the 30 s refresh.
+- **A state is a glyph and a word, no longer a colour.** The look has one light, and red or amber would compete with it.
+- **What left the overview has a home:** alerts, endpoints, disks, home, outside, the full list and the legend are on the new
+  page `/senses`; vitals and their history on each node's page; recent events on scentTrail. **Gone:** the 24 h lines (7 and 90
+  days stay), the counts per level, the brand mark in the header.
+- **Figtree instead of Fira Sans** (ADR 0014); Fira Code stays for quoted text.
+- **The cat stays awake while purr can't see,** so a sleeping cat always means perch looked and found nothing.
+
+**Done.** `perch.css` and the templates; `_cat.html`; `/senses` and `/live/senses`; docs/06 rewritten; ADR 0014; AGENTS.md §3.1
+and CLAUDE.md rule 8 name the skill. The three `fira-sans-5.3.1` fonts and their licence were removed (an earlier agent added
+them; they are in git). No sense, alert, setting or write endpoint changed.
+
+**Verified** (cloud workspace, Python 3.12, fleet at `31954ba`, Chromium, made-up data).
+- pytest: every test passes. `ruff check .`: clean.
+- `tests/ui/shoot.py`: 65 passed, 0 failed (13 addresses, 5 views). `tests/ui/live.py`: all ok (185 checks).
+- 320 and 390 px with text at twice the size, nine pages: no sideways scroll, nothing cut off, no text over text.
+- Contrast in the pixels, nine pages, day and night: the lowest text is 5.5:1 (docs/06 §4).
+- Reduced transparency: cards and navigation turn solid.
+
+web-design-guidelines over the changed files:
+- Event rows and badges overlapped at 320 px with text at twice the size; small links → **fixed**.
+- `Intl` dates, Title Case, virtualised lists → **not applied**, docs/06 §2 and the 2026-12-24 entry.
+- `overscroll-behavior: none` on the page → **not applied**: optional, and it can disable swipe navigation.
+- Labels, focus (kept clear of the phone's bar by `scroll-padding`), `aria-live`, reduced motion, `theme-color`: pass.
+
+**Not done / next.**
+- [ ] `scripts/test.ps1` (containers and the budget drill): no Docker here. CI runs its tests on the pull request
+- [ ] Not tried on a real phone: how smoothly the glass scrolls, and Safari
+- [ ] Owner: review the pull request
+
+— Claude (Claude Code, cloud session, claude-opus-5-6), for the owner
 
 ---
 

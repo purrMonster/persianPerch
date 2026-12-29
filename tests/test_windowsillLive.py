@@ -5,6 +5,7 @@ a container's state, how stale purr is) and what must never leak or break."""
 import html as htmllib
 import re
 from datetime import UTC, datetime
+from urllib.parse import unquote
 
 import pytest
 from fastapi.testclient import TestClient
@@ -63,17 +64,55 @@ def withoutReadme(html: str) -> str:
 # -- a quiet fleet ------------------------------------------------------------------------------
 
 
-def test_a_healthy_overview_says_so_and_shows_every_nodes_vitals(live):
+def test_a_healthy_overview_says_so_and_the_cat_sleeps_on_the_top_branch(live):
     live.look(3)
     html = page(live, "/")
-    assert "Nothing needs a look." in html and "Needs a look" not in html
+    assert '<h1 class="big">Nothing needs a look</h1>' in html and "Needs a look" not in html
     assert "fleet: slowBlink" in html
     assert "purr 30 s ago" in html  # the header pill: when purr last looked
-    assert "purr looked 30 s ago" in html
-    assert html.count('role="group" aria-label="grinder vitals"') == 1
-    assert "20 %" in html and "40 %" in html and "50 %" in html  # cpu, ram, disk from the fake
-    assert "17/17" in html  # grinder's apps up
-    assert 'class="note muted small"' not in html and "blindnote" not in html  # nothing on the page is grey
+    assert "17 of 17 up" in html  # grinder's apps
+    assert "blindnote" not in html and 'class="unseen"' not in html  # nothing on the page is grey
+    assert html.count('class="cat asleep"') == 1 and catOn(html) == "sieve"
+    assert 'role="group" aria-label="grinder vitals"' not in html  # those are on grinder's own page
+
+
+def catOn(html: str) -> str:
+    """The node whose branch the cat is on."""
+    return re.search(r'<svg class="cat.*?id="node-([\w-]+)"', html, re.S)[1]
+
+
+def test_the_cat_sits_awake_where_the_trouble_is_and_a_bead_is_missing(live):
+    live.look(2)
+    live.w.fake.exit("grinder", "n8n", 137)
+    live.look(2)
+    html = page(live, "/")
+    assert catOn(html) == "grinder" and "cat asleep" not in html
+    assert html.count('<i class="down"></i>') == 1
+    assert "16 of 17 up" in html and "n8n on grinder" in html  # the picture's facts, in words too
+
+
+def test_show_next_walks_the_list_and_moves_the_cat(live):
+    live.look(2)
+    live.w.fake.exit("grinder", "n8n", 137)
+    live.w.fake.exit("mochaPot", "traccar", 1)
+    live.look(2)
+    first = page(live, "/")
+    assert "2 things need a look" in first and "1 of 2" in first
+    following = re.search(r'id="next-item" href="([^"]+)"', first)[1]
+    second = page(live, following)
+    assert "2 of 2" in second and {catOn(first), catOn(second)} == {"grinder", "mochaPot"}
+    poll = re.search(r'hx-get="(/live/overview[^"]*)"', second)[1]
+    assert unquote(poll) == "/live/overview" + unquote(following)[1:]  # the 30 s refresh stays on the same one
+    back = re.search(r'id="next-item" href="([^"]+)"', second)[1]
+    assert catOn(page(live, back)) == catOn(first)  # and round again
+
+
+def test_an_item_that_cleared_or_never_was_falls_back_to_the_first(live):
+    live.look(2)
+    live.w.fake.exit("grinder", "n8n", 137)
+    live.look(2)
+    html = page(live, "/?look=app:grinder/%3Cscript%3E")
+    assert "n8n on grinder" in html and "<script>" not in html.split("<main")[1].split("</main>")[0]
 
 
 def test_a_number_and_its_unit_never_split_across_lines(live):
@@ -85,10 +124,11 @@ def test_a_number_and_its_unit_never_split_across_lines(live):
 
 def test_the_vitals_bars_are_shape_only_and_the_number_is_the_information(live):
     live.look(2)
-    assert '<div class="bar" aria-hidden="true"><b style="width:20%"></b></div>' in page(live, "/")
+    assert '<div class="bar" aria-hidden="true"><b style="width:20%"></b></div>' in page(live, "/tree/cellar")
     live.w.fake.vitals("cellar", disk=91.0)
     live.look(1)
-    assert '<div class="bar bl-tailFlick" aria-hidden="true"><b style="width:91%"></b></div>' in page(live, "/")
+    full = '<div class="bar bl-tailFlick" aria-hidden="true"><b style="width:91%"></b></div>'
+    assert full in page(live, "/tree/cellar")
 
 
 # -- trouble -----------------------------------------------------------------------------------------
@@ -99,14 +139,15 @@ def test_an_exited_app_is_the_first_thing_on_the_overview(live):
     live.w.fake.exit("grinder", "n8n", 137)
     live.look(2)
     html = page(live, "/")
-    assert "fleet: hiss" in html and "Needs a look" in html
-    assert 'class="card attention bl-hiss look"' in html
+    assert "fleet: hiss" in html and '<h1 class="big">1 thing needs a look</h1>' in html
+    assert 'class="card needs bl-hiss"' in html
     assert 'href="/tree/grinder/n8n"' in html
-    assert html.count("exited (code 137: killed, often out of memory)") >= 2  # the list and grinder's own card
+    assert "Exited (code 137: killed, often out of memory)" in html
     assert "for 30 s" in html  # how long, in the same words as the app page's "hiss for ..."
-    assert "16/17" in html  # grinder: one of its 17 apps is down
     assert "Nothing needs a look" not in html
-    assert '<ul class="attn" role="list">' in html and '<ul class="strip" role="list"' in html
+    senses = page(live, "/senses")  # the whole list
+    assert 'class="card attention bl-hiss"' in senses and '<ul class="attn" role="list">' in senses
+    assert "exited (code 137: killed, often out of memory)" in senses
 
 
 def test_the_app_page_lists_its_containers_with_their_state(live):
@@ -120,7 +161,7 @@ def test_the_app_page_lists_its_containers_with_their_state(live):
     assert "exited (code 137: killed, often out of memory)" in html  # the one line about what is off
     assert "purr looked 30 s ago" in html
     assert "n8n exited (code 137" in html  # and it is on this app's own scentTrail
-    assert '<th scope="row" class="mono">n8n</th>' in html  # a row header: the cells say whose they are
+    assert '<th scope="row">n8n</th>' in html  # a row header: the cells say whose they are
 
 
 def test_a_badge_with_its_own_label_still_names_its_level_to_a_screen_reader(live):
@@ -157,7 +198,7 @@ def test_an_app_never_started_is_said_on_the_node_and_the_overview(live):
     assert "not started yet" in page(live, "/tree/mochaPot")
     assert "not started yet" in page(live, "/tree/mochaPot/traccar")
     overview = plain(page(live, "/"))
-    assert "7/7 apps up, 1 not started yet" in overview and "Nothing needs a look." in overview
+    assert "7 of 7 up, 1 not started yet" in overview and "Nothing needs a look" in overview
     assert "app unknown" not in overview
 
 
@@ -169,7 +210,7 @@ def test_a_node_page_has_vitals_and_other_containers(live):
     assert "250.0 of 500.0 GB" in html and "2.3.2" in html and "Komodo Periphery" in html
     assert "Other containers" in html and "stray-test" in html and "don’t count toward the node" in html
     assert "paperless" in html and "healthy" in html  # live state per app in the apps table
-    assert '<th scope="row" class="mono"><a id="app-n8n" href="/tree/grinder/n8n">n8n/</a></th>' in html
+    assert '<th scope="row"><a id="app-n8n" href="/tree/grinder/n8n">n8n/</a></th>' in html
 
 
 def test_a_sleeping_node_says_so_once_instead_of_showing_a_hiss(sleepy):
@@ -181,9 +222,9 @@ def test_a_sleeping_node_says_so_once_instead_of_showing_a_hiss(sleepy):
     assert "Vitals return when it wakes." in node
     assert node.count("asleep, as expected (wakes 01:25)") == 1  # in the note, not repeated in the empty state
     overview = page(live, "/")
-    assert "fleet: slowBlink" in overview and "asleep, as expected" in overview and "Needs a look" not in overview
+    assert "fleet: slowBlink" in overview and "Needs a look" not in overview
     # not "N/N apps up" for apps nobody can see
-    assert "1 apps, not visible while it sleeps" in overview
+    assert "1 app, asleep as expected" in overview
 
 
 def test_a_node_purr_cannot_see_says_why_instead_of_a_bare_empty_state(live):
@@ -217,7 +258,7 @@ def test_purr_that_never_answered_is_not_called_starting(live):
     live.look(8)  # four minutes without one good look
     html = page(live, "/")
     assert "purr late, no answer yet" in html and "purr starting" not in html
-    assert "purr hasn’t had an answer from Komodo yet" in html
+    assert "apps unknown: purr can’t see them." in html and "Can’t reach Komodo" in html
 
 
 def test_one_unknown_app_is_not_called_apps(live):
@@ -234,12 +275,12 @@ def test_purr_not_configured_is_said_plainly(fleetRepo, fleetTree, tmp_path, clo
     trail = ScentTrail(cfg.trailDb, clock=clock)
     with TestClient(createApp(cfg, trail=trail, tree=fleetTree, clock=clock, collectors=[])) as client:
         html = page(client, "/")
-        assert "purr off" in html and "purr isn’t watching yet" in html
+        assert "purr off" in html and "Not the whole picture yet" in html
         apps = sum(len(n.apps) for n in fleetTree.fleet().nodes)
         why = "purr isn’t configured (set PERCH_PURR_URL, PERCH_PURR_KEY and PERCH_PURR_SECRET)."
         assert f"{apps} apps unknown: {why}" in html
         assert "Nothing needs a look" not in html  # it can't say that when it can't see
-        assert "no data yet" in html and "apps, no live data" in html  # not "0/9 apps up"
+        assert "apps, no live data" in html  # not "0 of 9 up"
         assert "purr hasn’t seen this app’s containers yet" in page(client, "/tree/grinder/n8n")
     trail.close()
 
@@ -293,7 +334,7 @@ def test_the_error_page_works_when_the_fleet_repo_cannot_be_read(fleetTree, tmp_
 
 
 @pytest.mark.parametrize(
-    "url", ["/", "/tree", "/tree/grinder", "/tree/grinder/n8n", "/tree/docs/README.md", "/trail", "/groom"]
+    "url", ["/", "/tree", "/tree/grinder", "/tree/grinder/n8n", "/tree/docs/README.md", "/trail", "/groom", "/senses"]
 )
 def test_external_links_do_not_tell_github_where_the_dashboard_lives(live, url):
     live.look(1)
@@ -323,7 +364,8 @@ def test_names_from_komodo_are_escaped(live):
 
 @pytest.mark.parametrize(
     "url",
-    ["/", "/tree", "/tree/grinder", "/tree/grinder/n8n", "/tree/mochaPot", "/trail", "/groom", "/tree/nosuchnode"],
+    ["/", "/senses", "/tree", "/tree/grinder", "/tree/grinder/n8n", "/tree/mochaPot", "/trail", "/groom"]
+    + ["/tree/nosuchnode"],
 )
 def test_no_em_dashes_in_perchs_own_copy(live, url):
     live.look(2)
