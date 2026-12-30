@@ -46,7 +46,32 @@ changes can be made later without re-deriving the reasoning. How to write entrie
 - [ ] When fastapi is next bumped: check whether it imports `opentelemetry.logs`, then raise or drop the `opentelemetry-api` pin (agent; 2026-12-24 entry)
 - [ ] Owner: work through `integration/ROLLOUT.md` (rewritten 2026-10-14 for the rebuilt fleet): the deploy and the drills are the owner's. Brought up to date 2026-12-24 for the new fleet layout; it needs a new perch release first, step B0 (2026-12-24 entry)
 - [ ] Owner: review the UI rework (2026-12-24 UI entry, ADR 0013): cool neutrals, Fira fonts, no serif or coral
-- [ ] Owner: review the cat tree redesign (2026-12-29 entry, ADR 0014)
+- [x] Owner: review the cat tree redesign (2026-12-29 entry, ADR 0014): merged 2026-12-30 (#24, `26f1018`)
+- [ ] Owner: merge the 0.3.0 pull request, then push tag `v0.3.0` (2026-12-30 entry)
+
+---
+
+## 2026-12-30 — Release 0.3.0 prepared
+
+**Context.** The cat tree look (#24) is on `main`; the latest release, 0.2.1, has the old one. The owner asked for the release.
+
+**Decided.**
+- **0.3.0, not 0.2.2:** a new page (`/senses`) and details that moved off the overview are more than a fix. Still 0.x: 1.0.0
+  comes after the drills and a week with no false hiss.
+- **Nothing else goes in.** Since `v0.2.1`, `main` has only the look (#24) and a README change (#23).
+
+**Done.** `pyproject.toml` 0.2.1 → 0.3.0; the `[Unreleased]` changes became the `[0.3.0]` section. Two drills in ROLLOUT.md (J1, J2)
+name the pages where vitals and the tunnel are now. README.md keeps naming 0.2.1 until 0.3.0 is out.
+
+**Verified.** The release workflow's two checks, run by hand for `v0.3.0`, pass, and its notes step picks this section only. The
+full pytest suite and `ruff check .` pass. Outside `perch/windowsill/`, no code differs from `v0.2.1`.
+
+**Not done / next.**
+- [ ] Owner: merge this, then push tag `v0.3.0` on `main`; the release run publishes the image and the notes
+- [ ] Owner: the new image line in the fleet repo (ROLLOUT B0, step 3), then the deploy
+- [ ] Agent, after the release: README.md names 0.3.0
+
+— Claude (Claude Code, cloud session, claude-opus-5-6), for the owner
 
 ---
 
