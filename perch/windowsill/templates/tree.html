@@ -18,7 +18,7 @@
           <p class="faint small mono">{{ node.ip }}</p>
           {%- if node.extras %}<p class="faint small">Host-side tools: {% for a in node.extras %}<a href="/tree/{{ node.name }}/{{ a.name }}" class="mono" translate="no">{{ a.name }}/</a>{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
         </div>
-        <ul class="applist mono" role="list" translate="no">
+        <ul class="applist" role="list" translate="no">
         {%- for a in node.apps %}<li>{{ mark(status.app(node.name, a.name)) }}<a href="/tree/{{ node.name }}/{{ a.name }}">{{ a.name }}/</a></li>{% endfor -%}
         </ul>
       </section>

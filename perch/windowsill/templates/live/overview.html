@@ -1,97 +1,59 @@
-{% from "_macros.html" import badge, dot, mark, event, note, meter, asOf, liveSeen, subjectLink, ackForm, sparkRow, glareCard, disksCard, binocsCard, whiskersCard %}
+{% from "_macros.html" import badge, mark, asOf, liveSeen, ackForm, watchRow %}
+{% from "_cat.html" import cat %}
 {%- set counts = status.counts() %}
 {%- set attention = status.attention() %}
-{%- set pill = purrPill(status) %}
 {%- set blind = unknownNote(status, counts[BodyLanguage.unknown]) %}
-{%- set verdict = 'Nothing needs a look.' if not attention and not blind else '' %}
-<div class="pagehead">
-  <div><h1>{{ greeting }}, barista{% if verdict %}. {{ verdict }}{% elif attention %}. {{ attention|length }} {{ 'thing needs' if attention|length == 1 else 'things need' }} a look.{% endif %}</h1>
-  <p class="lead"><time datetime="{{ local.isoformat(timespec='minutes') }}">{{ local.strftime('%A %d %b, %H:%M') }}</time>. {{ fleet.nodes|length }} nodes and {{ fleet.appCount }} apps; {{ pill.summary|typeset }}.</p></div>
-</div>
-<div class="over">
-{%- if attention %}
-<section class="card attention bl-{{ attention[0].level.value }} look" aria-labelledby="h-attention">
-  <h2 id="h-attention">Needs a look</h2>
-  <ul class="attn" role="list">
-  {%- for item in attention %}
-    <li><div>{{ badge(item.level) }}</div>
-      <div class="body">{% if item.href %}<a class="mono" translate="no" id="attn-{{ item.subject|replace(':', '-')|replace('/', '-') }}" href="{{ item.href }}">{{ item.label }}</a> {% elif item.label %}<span class="mono" translate="no">{{ item.label }}</span> {% endif %}{{ item.title|typeset }}</div>
-      <span class="since">for {{ item.since|ago }}</span>
-    </li>
-  {%- endfor %}
-  </ul>
-</section>
-{%- else %}
-<section class="card calm look" aria-labelledby="h-calm">
-  <h2 id="h-calm">{{ 'All quiet' if not blind else 'Not the whole picture yet' }}</h2>
-  <p>{% if not blind %}Nothing perch can see is at tailFlick or hiss.{% else %}No problem is reported, but some apps can’t be seen. The reason is beside the nodes.{% endif %}</p>
-</section>
-{%- endif %}
-<section class="card" id="alerts" aria-labelledby="h-alerts">
-  <h2 id="h-alerts">Alerts <span class="faint" translate="no">meow</span></h2>
-  {%- if alerts['items'] %}
-  <ul class="alerts" role="list">
-  {%- for a in alerts['items'] %}{% set lt = a.litter %}
-    <li id="alert-{{ lt.litterId }}">
-      <div class="row wrapping" style="gap:4px 8px">{{ badge(lt.level) }}{{ subjectLink(lt.subject, fleet) }}</div>
-      <div>{% set lead = lt.name ~ ': ' %}{{ (lt.title[lead|length:] if lt.title.startswith(lead) else lt.title)|typeset }}<div class="faint small">{{ a.how }}</div></div>
-      {% if a.csrf %}{{ ackForm(lt, a.csrf) }}{% endif %}
-    </li>
-  {%- endfor %}
-  </ul>
-  {%- elif alerts.configured %}<p class="empty">Nothing is being pushed.</p>{% endif %}
-  {%- if not alerts.configured %}
-  <p class="foot-note">meow isn’t pushing yet: it needs <span class="mono" translate="no">PERCH_MEOW_NTFY_URL</span> and its token. Problems still show on this page.</p>
-  {%- endif %}
-  {%- if alerts.configured or alerts.held or alerts.digest %}
-  <p class="foot-note">
-    {%- if alerts.held %}{{ alerts.held }} {{ 'alert is' if alerts.held == 1 else 'alerts are' }} held back by the rate limit and listed above. {% endif -%}
-    {%- if alerts.digest %}{{ alerts.digest }} {{ 'notice waits' if alerts.digest == 1 else 'notices wait' }} for the morning digest. {% endif -%}
-    hiss goes out at once and repeats every 30&nbsp;min until acknowledged. Quiet hours are {{ alerts.quiet }}; hiss ignores them.</p>
-  {%- endif %}
-</section>
-<section class="card nodes" aria-labelledby="h-nodes">
-  <div class="section-title"><h2 id="h-nodes">Nodes <span class="faint" translate="no">purr</span></h2>
-  <ul class="strip" role="list" aria-label="Apps by bodyLanguage" translate="no">
-  {%- for lv in LEVELS %}<li{% if not counts[lv] %} class="zero"{% endif %}>{{ dot(lv) }}<strong>{{ counts[lv] }}</strong> {{ lv.value }}</li>{% endfor -%}
-  </ul></div>
-  {%- if blind %}<p class="blindnote">{{ dot(BodyLanguage.unknown) }}<span>{{ blind|typeset }}</span></p>{% endif %}
-  {%- for node in fleet.nodes %}{% set lv = status.node(node.name) %}{% set v = status.vitals(node.name) %}{% set up = status.upCount(node.name) %}{% set flag = status.nodeNote(node.name) %}{% set idle = status.notStartedCount(node.name) %}{% set seen = v and v.cpu is defined %}
-  <div class="noderow">
-    <div class="who">
-      <div class="row"><strong translate="no"><a class="nodelink" id="node-{{ node.name }}" href="/tree/{{ node.name }}">{{ node.name }}</a></strong>{{ badge(lv) }}</div>
-      <div class="small">{% if seen and not status.unknownApps(node.name) %}<strong class="num">{{ up[0] }}/{{ up[1] }}</strong> <span class="muted">apps up{% if idle %}, {{ idle }} not started yet{% endif %}</span>{% elif v and v.mode == 'asleep' %}<span class="muted">{{ up[1] }} apps, not visible while it sleeps</span>{% else %}<span class="muted">{{ up[1] }} apps, no live data</span>{% endif %}</div>
-      {%- if node.ip %}<div class="faint small mono">{{ node.ip }}</div>{% endif %}
+{%- set up = counts[BodyLanguage.slowBlink] + counts[BodyLanguage.earTwitch] %}
+{%- set watched = counts.values()|sum %}
+{%- set item = queue.item %}
+<div class="hero">
+<div class="answer">
+  <p class="hello">{{ greeting }}, barista. <time datetime="{{ local.isoformat(timespec='minutes') }}">{{ local.strftime('%A %d %b, %H:%M') }}</time></p>
+  <h1 class="big">{% if attention %}{{ attention|length }} {{ 'thing needs' if attention|length == 1 else 'things need' }} a look{% elif blind %}Not the whole picture yet{% else %}Nothing needs a look{% endif %}</h1>
+  <p class="num">{{ up }} of {{ watched }} apps are up{% if not attention and blind %}. No problem is reported, but some apps can’t be seen{% endif %}</p>
+  {%- if blind %}<p class="blindnote">{{ mark(BodyLanguage.unknown) }}<span>{{ blind|typeset }}</span></p>{% endif %}
+  {%- if item %}
+  {%- set kind, _, rest = item.subject.partition(':') %}
+  <section class="card needs bl-{{ item.level.value }}" aria-labelledby="h-attention">
+    <p class="soft place"><span>Needs a look {{ badge(item.level) }}</span><span class="num">{{ queue.at }} of {{ queue.of }}</span></p>
+    <h2 id="h-attention" translate="no">{% if kind == 'app' %}{{ rest.partition('/')[2] }} on {{ rest.partition('/')[0] }}{% else %}{{ item.label or item.title }}{% endif %}</h2>
+    <p class="what">{% if item.label %}{{ item.title|sentence }}, for{% else %}For{% endif %} {{ item.since|ago }}</p>
+    <div class="acts">
+      {%- if queue.csrf %}{{ ackForm(queue.litter, queue.csrf, main=True) }}
+      {%- elif queue.litter %}<span class="acked">Acknowledged {{ queue.litter.ackedAt|local('%H:%M') }}</span>{% endif %}
+      <div class="links">
+      {%- if item.href %}<a id="open-item" href="{{ item.href }}">Open {{ 'the backups' if item.href == '/groom' else item.label.rpartition('/')[2] if kind in ('app', 'node') else 'its node' }}</a>{% endif %}
+      {%- if queue.next %}<a id="next-item" href="/?look={{ queue.next.subject|urlencode }}">Show next</a><a id="all-items" href="/senses">See all {{ queue.of }}</a>{% endif %}
+      </div>
     </div>
-    {%- if seen %}
-    <div><div class="vitals" role="group" aria-label="{{ node.name }} vitals">{{ meter('CPU', v.cpu) }}{{ meter('RAM', v.mem) }}{{ meter('disk', v.disk, diskLevel(v.disk)) }}</div>
-    {{ sparkRow(sparks[node.name], '24 h', caption=False) }}</div>
-    {%- endif %}
-    {%- if flag %}{{ note(flag[0], flag[1]) }}{% elif lv == BodyLanguage.unknown %}<div class="note muted small">no data yet</div>{% endif %}
-  </div>
-  {%- endfor %}
-  <p class="sparkcap">Bars show the last look, lines the last 24&nbsp;h on a scale of 0 to 100&nbsp;%.</p>
-</section>
-<aside class="card senses" aria-label="The other senses">
-  <section class="sense" id="grooming"><div class="section-title"><h2>Overnight grooming</h2><a class="small" id="all-nights" href="/groom">All nights</a></div>
-    {%- if lastNight %}
-    {{ badge(lastLevel, 'last night: ' ~ lastOk ~ ' of ' ~ lastNight|length) }}
-    <ul class="lines" role="list">
-    {%- for job, cell in lastNight if cell.level.rank > BodyLanguage.slowBlink.rank %}
-      <li>{{ mark(cell.level) }}<span><b translate="no">{{ job.node }}</b> <span class="muted">{{ job.label }}: {{ cell.text|typeset }}</span></span></li>
-    {%- else %}
-      <li class="muted">Every watched node’s backup ran on time.</li>
-    {%- endfor %}
-    </ul>
-    {%- else %}<p class="empty">Nothing to judge yet. groom watches a node once its kitten has a token (<span class="mono" translate="no">PERCH_KITTEN_TOKEN_&lt;NODE&gt;</span>), and judges nights from then on.</p>{% endif %}</section>
-  {{ glareCard(status, glareOn) }}
-  {{ disksCard(status.disks(), disksOn, fleet) }}
-  {{ whiskersCard(status, whiskersOn) }}
-  {{ binocsCard(status, binocsOn, releases) }}
-</aside>
-<section class="card recent" aria-labelledby="h-trail"><div class="section-title"><h2 id="h-trail" translate="no">scentTrail</h2><a class="small" id="all-events" href="/trail">Everything</a></div>
-  {%- if recent %}<ul class="feed" role="list">{% for s in recent %}{{ event(s, fleet) }}{% endfor %}</ul>
-  {%- else %}<p class="empty">Nothing on the trail yet. Events appear here as they happen.</p>{% endif %}</section>
-{{ asOf(now) }}
+  </section>
+  {%- endif %}
 </div>
+<ol class="cattree" role="list" aria-label="Nodes">
+{%- for node in fleet.nodes %}{% set lv = status.node(node.name) %}{% set v = status.vitals(node.name) %}{% set n = status.upCount(node.name) %}{% set flag = status.nodeNote(node.name) %}{% set idle = status.notStartedCount(node.name) %}{% set seen = v and v.cpu is defined %}
+{%- set here = node.name == queue.node or (not queue.node and loop.first) %}
+{%- set bad = lv.rank >= BodyLanguage.tailFlick.rank %}
+  <li class="branch{{ ' off' if bad }}" style="--n:{{ [n[1], 1]|max }}"><div class="limb">
+    {%- if here %}{{ cat(asleep=not attention and not blind) }}{% endif %}
+    <div class="shelf" aria-hidden="true"></div>
+    <div class="beads" aria-hidden="true">
+    {%- for a in node.apps if status.watched(a) and not status.notStarted(node.name, a.name) %}{% set al = status.app(node.name, a.name) %}<i{% if al.rank >= BodyLanguage.tailFlick.rank %} class="down"{% elif al == BodyLanguage.unknown %} class="unseen"{% endif %}></i>{% endfor -%}
+    </div>
+    <div class="who"><a class="nodelink" id="node-{{ node.name }}" href="/tree/{{ node.name }}" translate="no">{{ node.name }}</a>{% if bad or lv == BodyLanguage.unknown %} {{ mark(lv) }}{% endif %}
+      <div class="num">{% if seen and not status.unknownApps(node.name) %}{% if n[0] == n[1] and flag and bad %}{{ flag[1]|typeset }}{% else %}{{ n[0] }} of {{ n[1] }} up{% if idle %}, {{ idle }} not started yet{% endif %}{% endif %}{% elif v and v.mode == 'asleep' %}{{ n[1] }} {{ 'app' if n[1] == 1 else 'apps' }}, asleep as expected{% elif flag %}{{ flag[1]|typeset }}{% else %}{{ n[1] }} {{ 'app' if n[1] == 1 else 'apps' }}, no live data{% endif %}</div></div>
+  </div></li>
+{%- endfor %}
+</ol>
+</div>
+{%- set eps = status.glare() %}{% set silent = eps|rejectattr('bodyLanguage.value', 'in', ['slowBlink', 'earTwitch'])|list %}
+{%- set disks = status.disks() %}{% set ill = disks|rejectattr('bodyLanguage.value', 'in', ['slowBlink', 'earTwitch'])|list %}
+{%- set home = status.whiskers() %}{% set odd = home|rejectattr('bodyLanguage.value', 'equalto', 'slowBlink')|list %}
+<ul class="card watching" role="list" aria-label="Also watched">
+  {{ watchRow('to-groom', '/groom', 'Backups', ('last night' if lastOk == lastNight|length else (lastNight|length - lastOk) ~ ' didn’t go well last night') if lastNight else 'nothing to judge yet', lastOk ~ ' of ' ~ lastNight|length if lastNight else '', lastLevel if lastNight else None) }}
+  {{ watchRow('to-glare', '/senses#glare', 'Endpoints', 'not set up yet' if not glareOn else 'waiting for the first look' if not eps else 'all answering' if not silent else ((silent[0].detail or {}).name or silent[0].subject) ~ ' isn’t answering' if silent|length == 1 else silent|length ~ ' aren’t answering', (eps|length - silent|length) ~ ' of ' ~ eps|length if glareOn and eps else '', eps[0].bodyLanguage if glareOn and eps else None) }}
+  {{ watchRow('to-disks', '/senses#disks', 'Disks', 'not set up yet' if not disksOn else 'waiting for the first look' if not disks else 'all healthy' if not ill else ((ill[0].detail or {}).device or 'one') ~ ' on ' ~ ((ill[0].detail or {}).host or 'an unnamed host') ~ ' needs a look' if ill|length == 1 else ill|length ~ ' need a look', (disks|length - ill|length) ~ ' of ' ~ disks|length if disksOn and disks else '', ill[0].bodyLanguage if disksOn and ill else None) }}
+  {{ watchRow('to-home', '/senses#whiskers', 'Home', 'not set up yet' if not whiskersOn else 'waiting for the first look' if not home else 'everything as usual' if not odd else ((odd[0].detail or {}).name or odd[0].subject) ~ ': ' ~ ((odd[0].detail or {}).word or 'unknown'), home|length ~ (' sensor' if home|length == 1 else ' sensors') if whiskersOn and home else '', odd[0].bodyLanguage if whiskersOn and odd else None) }}
+</ul>
+<p class="after"><a id="to-senses" href="/senses">Everything perch watches</a></p>
+{{ asOf(now) }}
 {{ liveSeen(signature) }}

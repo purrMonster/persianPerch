@@ -236,7 +236,8 @@ def test_without_a_stamp_the_drive_copy_falls_back_to_cellars_drive_record_or_sa
 def test_the_overview_says_how_last_night_went_and_what_didnt_run(groom):
     groom.clock.now = at(4, 30)
     groom.goodNight(skip=("grinder",))
-    html = page(groom, "/")
+    html = page(groom, "/senses")
+    assert "4 of 5" in page(groom, "/")
     assert "last night: 4 of 5" in html and "nightly backup: missing: no record 3 h after 01:30" in html
     assert "Needs a look" in html and "fleet: hiss" in html
     assert html.count("Nothing to judge yet") == 0
@@ -247,7 +248,7 @@ def test_the_overview_before_any_kitten_has_a_token_says_what_to_set(fleetRepo, 
         Settings(repoDir=fleetRepo, trailDb=tmp_path / "t.db"), tree=fleetTree, clock=FakeClock(at(8, 0)), collectors=[]
     )
     with TestClient(app) as c:
-        assert "Nothing to judge yet" in c.get("/").text
+        assert "Nothing to judge yet" in c.get("/senses").text
 
 
 def test_an_app_with_a_backup_file_shows_its_nodes_nightly_and_one_without_says_so(groom):

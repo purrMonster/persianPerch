@@ -303,8 +303,7 @@ def main() -> int:  # noqa: PLR0912 - one long scripted walk through the pages
             started = time.time()
             try:
                 page.wait_for_function(
-                    "() => document.querySelector('#live .attn') && "
-                    "document.querySelector('#live .attn').innerText.includes('sieve')",
+                    "() => document.querySelector('#to-groom').innerText.includes('go well last night')",
                     timeout=WAIT_MS,
                 )
                 seen = True
@@ -342,7 +341,7 @@ def main() -> int:  # noqa: PLR0912 - one long scripted walk through the pages
 
         # 2b. Acknowledge, in a real browser: htmx posts the form (CSRF token, same-origin headers) and the
         # button is replaced by one line; a reload shows the litter acknowledged
-        page.goto(BASE + "/", wait_until="networkidle")
+        page.goto(BASE + "/senses", wait_until="networkidle")
         button = page.locator("#alerts form.ack button")
         check("the Alerts card has an Acknowledge button for the seeded hiss", button.count() >= 1)
         if button.count():
@@ -394,7 +393,7 @@ def main() -> int:  # noqa: PLR0912 - one long scripted walk through the pages
             seen: list[str] = []
             outside.on("console", lambda m, seen=seen: seen.append(m.text) if m.type == "error" else None)
             outside.on("pageerror", lambda e, seen=seen: seen.append(str(e)))
-            for path, expected in (("/", 15), ("/tree/grinder", 6), ("/tree/cellar", 6)):
+            for path, expected in (("/", 0), ("/tree/grinder", 6), ("/tree/cellar", 6)):
                 outside.goto(BASE + path, wait_until="networkidle")
                 found = outside.evaluate(SPARK_CHECK)
                 where = f"{path} at {view}"
@@ -416,13 +415,14 @@ def main() -> int:  # noqa: PLR0912 - one long scripted walk through the pages
                 check(f"sparklines on {where}: no horizontal scroll", widths[0] <= widths[1], str(widths))
             # M5 task 0: the longest seeded subjects (no break points) on every list that shows subjects, at the
             # page's own font width and with every glyph 5 % and 12 % wider (a phone's fonts are not ours)
-            for path in ("/", "/trail", "/tree/cellar", "/tree/percolator/vaultwarden"):
+            for path in ("/", "/senses", "/trail", "/tree/cellar", "/tree/percolator/vaultwarden"):
                 openPage(outside, path)
-                if path in ("/", "/trail"):
+                if path in ("/senses", "/trail"):
                     body = outside.inner_text("main")
                     check(
                         f"the longest seeded names are on {path} at {view}",
-                        "an-image-name-with-no-break-points" in body and "a-deliberately-long-endpoint-name" in body,
+                        "a-deliberately-long-endpoint-name" in body
+                        and (path == "/senses" or "an-image-name-with-no-break-points" in body),
                     )
                 for extra in (0, 0.05, 0.12):
                     if extra:
@@ -433,24 +433,24 @@ def main() -> int:  # noqa: PLR0912 - one long scripted walk through the pages
                         widths[0] <= widths[1],
                         str(widths),
                     )
-            outside.goto(BASE + "/", wait_until="networkidle")
-            outside.screenshot(path=f"{OUT}/overview-m4-{view}.png", full_page=True)
+            outside.goto(BASE + "/senses", wait_until="networkidle")
+            outside.screenshot(path=f"{OUT}/senses-m4-{view}.png", full_page=True)
             text = outside.inner_text("main").replace("\u00a0", " ")  # a number and its unit are glued
             check(
-                f"the overview at {view} shows glare, disks and binocs",
+                f"the senses page at {view} shows glare, disks and binocs",
                 all(w in text for w in ("Endpoints", "Disks", "Outside", "5 of 7 answering")),
                 text[:200],
             )
             check(
-                f"the overview at {view} says SMART attribute 9 hours, not the summary's 3 h",
+                f"the senses page at {view} says SMART attribute 9 hours, not the summary's 3 h",
                 "833 d powered on" in text and "3 h powered on" not in text,
             )
             check(f"no console errors on the M4 pages at {view}", not seen, str(seen))
             if view == "1400-dark":
+                outside.goto(BASE + "/tree/cellar", wait_until="networkidle")
                 labels = outside.evaluate(SPARK_CHECK)["labels"]
                 print("     e.g.", labels[0], "|", labels[1], "|", labels[2])
-                outside.goto(BASE + "/tree/cellar", wait_until="networkidle")
-                gapped = [x for x in outside.evaluate(SPARK_CHECK)["labels"] if "with gaps" in x]
+                gapped = [x for x in labels if "with gaps" in x]
                 check(
                     "cellar's 4-hour gap is a gap, said in words (a sparkline that is 'with gaps')",
                     bool(gapped),

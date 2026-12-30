@@ -4,9 +4,9 @@
 <div class="cols-tree">
   {% set current_node = None %}{% set current_app = None %}{% include "_treeNav.html" %}
   <div>
-    <nav class="mono crumbs" aria-label="Breadcrumb" translate="no"><a href="/tree">fleet</a> / <a href="/tree#docs">docs</a> / {{ path }}</nav>
+    <nav class="crumbs" aria-label="Breadcrumb" translate="no"><a href="/tree">fleet</a> / <a href="/tree#docs">docs</a> / {{ path }}</nav>
     <div class="pagehead"><h1 class="path" translate="no">{{ path }}</h1>
-      <a class="button" href="https://github.com/purrMonster/purrbrews-containers/blob/{{ fleet.commit }}/{{ path }}" rel="noopener">GitHub <span aria-hidden="true">↗</span></a></div>
+      <a class="button" href="https://github.com/purrMonster/purrbrews-containers/blob/{{ fleet.commit }}/{{ path }}" rel="noopener">GitHub</a></div>
     <div class="card codewin"><pre class="readme">{{ text }}</pre></div>
   </div>
 </div>

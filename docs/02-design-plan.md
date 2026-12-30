@@ -134,8 +134,8 @@ from (found in M1). It stays one SQLite file, not a time-series database (§2.3 
   averaged in memory and one row per node is written per 5 minutes; the hourly job rolls
   5-minute rows up and deletes what has aged out. No raw 30 s rows are stored.
 - **Size:** at 6 nodes, at most ~12,100 five-minute rows and ~57,600 hourly rows: a few MB.
-- **Shown as** sparklines on the overview's node cards (24 h, from `vitals5m`) and on node
-  pages (7 days from `vitals5m`, 90 days from `vitalsHour`), drawn on the server as inline
+- **Shown as** sparklines on node
+  pages (the overview's 24 h ones went on 2026-12-29) (7 days from `vitals5m`, 90 days from `vitalsHour`), drawn on the server as inline
   SVG in `--muted`, with a text alternative ("RAM 24 h: 41-63 %, now 58 %"). Colour still
   means state only (`docs/06-design-system.md` §2): a sparkline never turns red; a breached
   threshold shows as the usual badge.
@@ -273,7 +273,8 @@ the live scentTrail. Four primary views, each with a mockup:
 
 | View | Route | Mockup | Answers |
 |---|---|---|---|
-| **perch** (overview) | `/` | `01-perch-overview.html` | Is anything hissing? What happened overnight? |
+| **perch** (overview) | `/` | `01-perch-overview.html` | Is everything all right, and what needs a look? |
+| **everything** | `/senses` | none | What did each sense see last, and what is being pushed? (2026-12-29) |
 | **catTree** | `/tree/{node}/{app}` | `02-cat-tree.html` | What is this thing, how is it, where's its config? |
 | **groom** | `/groom` | `03-groom-backups.html` | Did every backup run, and where are the copies? |
 | **scentTrail** | `/trail` | `04-scent-trail.html` | What happened, in order, filterable by sense/severity? |

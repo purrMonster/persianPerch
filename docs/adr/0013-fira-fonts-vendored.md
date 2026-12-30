@@ -1,6 +1,8 @@
 # ADR 0013 - Fira Sans and Fira Code, vendored and served by perch
 
 - Status: proposed - 2026-12-24 - accepted when the owner merges the UI rework's pull request
+- Partly superseded by [ADR 0014](0014-figtree-vendored.md) (2026-12-29): Figtree took Fira Sans's place and its three
+  files left the repo. Fira Code stays as decided here.
 - Context: docs/06-design-system.md 2 and 5; the owner's request of 2026-12-24 to rework the UI with
   design-critique, design-taste-frontend, ui-ux-pro-max and ui-typography. Overrides docs/06's "No web fonts".
 

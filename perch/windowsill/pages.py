@@ -68,17 +68,41 @@ def installPages(app: FastAPI, sill: Sill) -> None:
     routes from ``app.routes``, and test S7 must see every one of them."""
 
     @app.get("/", response_class=HTMLResponse)
-    def overview(request: Request):
+    def overview(request: Request, look: str = Query(default="", max_length=300)):
         fleet, status = sill.look()
-        context, signature, _ = sill.overviewContext(fleet, status)
+        context, signature, _ = sill.overviewContext(fleet, status, look)
+        # only a subject on the list stays in the address the region refreshes from
+        liveQuery = f"?{urlencode({'look': look})}" if look and context["queue"]["item"] else ""
         return sill.render(
-            request, "overview.html", "perch", fleet=fleet, status=status, signature=signature, **context
+            request,
+            "overview.html",
+            "perch",
+            fleet=fleet,
+            status=status,
+            signature=signature,
+            liveQuery=liveQuery,
+            **context,
         )
 
     @app.get("/live/overview", response_class=HTMLResponse)
-    def liveOverview(request: Request, seen: str = Query(default="", max_length=64)):
+    def liveOverview(
+        request: Request,
+        seen: str = Query(default="", max_length=64),
+        look: str = Query(default="", max_length=300),
+    ):
         fleet, status = sill.look()
-        return sill.liveFragment(request, "overview", status, sill.overviewContext(fleet, status), seen)
+        return sill.liveFragment(request, "overview", status, sill.overviewContext(fleet, status, look), seen)
+
+    @app.get("/senses", response_class=HTMLResponse)
+    def senses(request: Request):
+        fleet, status = sill.look()
+        context, signature, _ = sill.sensesContext(fleet, status)
+        return sill.render(request, "senses.html", "senses", fleet=fleet, status=status, signature=signature, **context)
+
+    @app.get("/live/senses", response_class=HTMLResponse)
+    def liveSenses(request: Request, seen: str = Query(default="", max_length=64)):
+        fleet, status = sill.look()
+        return sill.liveFragment(request, "senses", status, sill.sensesContext(fleet, status), seen)
 
     @app.get("/tree", response_class=HTMLResponse)
     def treeIndex(request: Request):

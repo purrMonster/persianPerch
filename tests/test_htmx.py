@@ -24,6 +24,7 @@ SCRIPT = '<script src="/static/vendor/htmx-2.0.11.min.js" defer></script>'
 
 STATE_PAGES = {
     "/": "/live/overview",
+    "/senses": "/live/senses",
     "/tree/grinder": "/live/node/grinder",
     "/tree/grinder/n8n": "/live/app/grinder/n8n",
 }
@@ -128,7 +129,7 @@ def test_a_fragment_is_the_region_and_the_header_bits_not_a_page(live, url, frag
     assert r.status_code == 200 and r.headers["content-type"].startswith("text/html")
     assert "<html" not in r.text and "<body" not in r.text and '<nav class="main"' not in r.text
     assert '<span id="fleet-badge" hx-swap-oob="true">' in r.text  # the header follows the state
-    assert '<span id="purr-pill" class="pill hide-sm" translate="no"' in r.text and 'hx-swap-oob="true"' in r.text
+    assert '<span id="purr-pill" class="pill" translate="no"' in r.text and 'hx-swap-oob="true"' in r.text
     assert seen(live.get(url).text) == seen(r.text)  # the page and its fragment agree on what "unchanged" means
 
 
@@ -136,7 +137,7 @@ def test_the_overview_fragment_is_what_the_page_shows(live):
     live.look(3)
     page = live.get("/").text
     fragment = live.get("/live/overview").text
-    for sentence in ("Nothing needs a look.", "17/17", 'aria-label="grinder vitals"'):
+    for sentence in ("Nothing needs a look", "17 of 17 up", 'id="node-grinder"'):
         assert sentence in page and sentence in fragment
 
 

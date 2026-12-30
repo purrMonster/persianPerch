@@ -55,7 +55,7 @@ def site(fleetRepo, fleetTree, tmp_path, clock):
 # -- glare ---------------------------------------------------------------------------------------
 
 
-def test_the_overview_shows_glare_from_the_fixture_and_the_placeholder_is_gone(site):
+def test_the_senses_page_shows_glare_from_the_fixture_and_the_placeholder_is_gone(site):
     site.gatus.add("cloudflare tunnel", "network")
     site.gatus.add("pihole", "network")
     site.gatus.add("authelia", "identity")
@@ -64,33 +64,34 @@ def test_the_overview_shows_glare_from_the_fixture_and_the_placeholder_is_gone(s
         site.gatus.tick()
         site.run(glare.cycle())
     site.on("glare")
-    html = site.page("/")
+    html = site.page("/senses")
     assert "starts watching in M4" not in html
+    assert "all answering" in site.page("/") and "3 of 3" in site.page("/")  # the overview's one line
     assert "3 of 3 answering" in html and "Every endpoint passed its last check." in html
     # now the tunnel goes down for 5 checks
     for _ in range(5):
         site.gatus.check("network_cloudflare-tunnel", up=False, why="HTTP 503 from /ready")
         site.clock.advance(seconds=60)
         site.run(glare.cycle())
-    html = site.page("/")
+    html = site.page("/senses")
     assert "2 of 3 answering" in html
     assert "cloudflare tunnel" in html and "failed 5 checks in a row: HTTP 503 from /ready" in html
     assert "fleet: hiss" in html  # a glare hiss is the fleet's
-    attention = html[html.index('id="h-attention"') : html.index('class="strip"')]
+    attention = html[html.index('id="h-attention"') : html.index('id="alerts"')]
     assert "cloudflare tunnel" in attention and "hiss" in attention
     site.run(glare.aclose())
 
 
 def test_glare_off_and_glare_waiting_are_each_said_in_words(site):
-    assert "glare isn’t watching: it needs PERCH_GLARE_URL" in re.sub(r"<[^>]+>", "", site.page("/"))
+    assert "glare isn’t watching: it needs PERCH_GLARE_URL" in re.sub(r"<[^>]+>", "", site.page("/senses"))
     site.on("glare")
-    assert "glare is waiting for its first look at Gatus." in site.page("/")
+    assert "glare is waiting for its first look at Gatus." in site.page("/senses")
 
 
 # -- disks ---------------------------------------------------------------------------------------
 
 
-def test_disks_show_on_the_overview_and_on_their_nodes_page_with_attribute_9_hours(site):
+def test_disks_show_on_the_senses_page_and_on_their_nodes_page_with_attribute_9_hours(site):
     site.scrutiny.add(
         "0x5000cca000000001", "sda", "cellar", "WDC WD40EFRX", summaryHours=3, attrs={"9": site.scrutiny.attr(9, 20000)}
     )
@@ -98,7 +99,7 @@ def test_disks_show_on_the_overview_and_on_their_nodes_page_with_attribute_9_hou
     disks = Disks(site.scrutiny.client(), site.trail, clock=site.clock)
     site.run(disks.cycle())
     site.on("disks")
-    html = site.page("/")
+    html = site.page("/senses")
     assert "Disks" in html and "WDC WD40EFRX" in html and "833 d powered on" in html
     assert "SMART reports the drive failing" in html
     node = site.page("/tree/cellar")
@@ -113,8 +114,8 @@ def test_a_disk_in_trouble_is_in_needs_a_look_with_a_link_to_its_node(site):
         "0x5000cca000000003", "sdc", "cellar", "Warm Disk", attrs={"5": site.scrutiny.attr(5, 9, status=2)}
     )
     site.run(Disks(site.scrutiny.client(), site.trail, clock=site.clock).cycle())
-    html = site.page("/")
-    attention = html[html.index('id="h-attention"') : html.index('class="strip"')]
+    html = site.page("/senses")
+    attention = html[html.index('id="h-attention"') : html.index('id="alerts"')]
     assert 'href="/tree/cellar"' in attention and "sdc Warm Disk" in attention and "Scrutiny warns about" in attention
 
 
@@ -150,7 +151,7 @@ def test_the_outside_card_shows_tunnel_speedtest_and_releases(site):
     )
     site.run(binocs.cycle())
     site.on("binocs")
-    html = site.page("/")
+    html = site.page("/senses")
     card = html[html.index('id="binocs"') :]
     assert "up, 12 ms" in card  # the tunnel is Gatus's own check
     assert "down 312.4 Mbit/s, up 41.2 Mbit/s, ping 9.4 ms" in card
@@ -165,7 +166,7 @@ def test_the_outside_card_shows_tunnel_speedtest_and_releases(site):
 
 
 def test_binocs_off_says_what_to_set(site):
-    html = site.page("/")
+    html = site.page("/senses")
     card = html[html.index('id="binocs"') :]
     assert "PERCH_BINOCS_SPEEDTEST_URL" in card and "PERCH_BINOCS_RELEASES_EVERY" in card
     assert "Gatus has no check named cloudflare tunnel yet" in card
@@ -191,34 +192,21 @@ def feedNode(site, node, hours, *, gapFrom=None, gapTo=None, cpu=lambda i: 40.0 
     )
 
 
-def nodeCard(html, name):
-    start = html.index(f'id="node-{name}"')
-    end = html.find('id="node-', start + 10)
-    return html[start : end if end > 0 else start + 20000]
-
-
 def sparkLabels(html):
     return re.findall(r'<svg class="spark"[^>]*aria-label="([^"]+)"', html)
 
 
-def test_overview_node_cards_carry_24_hour_sparklines_with_a_text_alternative(site):
+def test_a_sparkline_has_a_text_alternative_and_is_on_the_nodes_page_only(site):
     feedNode(site, "grinder", 30)
-    html = site.page("/")
-    card = nodeCard(html, "grinder")
-    labels = sparkLabels(card)
-    assert len(labels) == 3
-    assert re.fullmatch(r"CPU 24 h: \d+-\d+ %, now 45 %", labels[0]) and labels[1] == "RAM 24 h: 58-58 %, now 58 %"
-    assert labels[2].startswith("disk 24 h: 71-71 %")
-    assert "last 24 h: CPU, RAM, disk" not in html  # one caption for all the nodes, not one each
-    assert "lines the last 24 h on a scale of 0 to 100 %" in html
-    other = nodeCard(html, "sieve")
-    assert "svg" not in other and "History appears" not in other  # no vitals, no meters, no sparklines
+    labels = sparkLabels(site.page("/tree/grinder"))
+    assert re.fullmatch(r"CPU 7 days: \d+-\d+ %, now 45 %", labels[0]) and labels[1] == "RAM 7 days: 58-58 %, now 58 %"
+    assert labels[2].startswith("disk 7 days: 71-71 %")
+    assert sparkLabels(site.page("/")) == []
 
 
 def test_a_gap_is_a_gap_the_line_breaks_and_the_text_says_so(site):
     feedNode(site, "grinder", 30, gapFrom=14, gapTo=8)  # perch saw nothing between 14 and 8 hours ago
-    html = site.page("/")
-    card = nodeCard(html, "grinder")
+    card = site.page("/tree/grinder")
     cpu = re.search(r'<svg class="spark"[^>]*aria-label="CPU[^"]*".*?</svg>', card, re.S).group(0)
     assert "with gaps" in cpu
     line = re.search(r'class="line" d="([^"]+)"', cpu).group(1)
@@ -257,8 +245,6 @@ def test_no_history_says_so_in_words(site):
     site.trail.setState(
         "node:grinder", B.slowBlink, detail={"mode": "ok", "cpu": 10, "mem": 20, "disk": 30}, seenAt=site.clock()
     )
-    html = site.page("/")
-    assert "No 24 h history yet." in html
     node = site.page("/tree/grinder")
     assert "No 7 days history yet." in node and "No 90 days history yet." in node
 
