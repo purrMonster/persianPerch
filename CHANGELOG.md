@@ -6,6 +6,11 @@ every change are in [runbook.md](runbook.md), by date.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-30
+
+A new look and one new page. Senses, alerts, settings and the database are as in 0.2.1, so going back to it is safe.
+kitten is unchanged and stays 0.2.0.
+
 - A new look, shared with the other purrBrews apps (docs/06, ADR 0014): one warm light, glass cards, Figtree. The overview is
   a cat tree: a branch per node, a bead per app, and the cat sits where something needs a look. It shows one such
   thing at a time, with Acknowledge; "Show next" goes on to the next.
