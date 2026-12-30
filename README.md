@@ -15,8 +15,8 @@ smart-home events (**whiskers**), endpoints and the outside web (**glare** / **b
 and every backup (**groom**). Severity speaks body language: **slowBlink**, **earTwitch**,
 **tailFlick**, **hiss**.
 
-Status: **0.2.1** (2026-12-26) is the latest release and the version the fleet pins, as
-`ghcr.io/purrmonster/persian-perch:0.2.1`. 0.2.0 was the first to read the fleet's layout since its November rebuild;
+Status: **0.3.0** (2026-12-30) is the latest release, `ghcr.io/purrmonster/persian-perch:0.3.0`; the fleet's compose file
+names the version it runs. 0.2.0 was the first to read the fleet's layout since its November rebuild;
 [CHANGELOG.md](CHANGELOG.md) has what changed. The drills against a real Komodo, Gatus, Scrutiny and Home Assistant
 are in [ROLLOUT.md](integration/ROLLOUT.md), and the runbook's Backlog has the live status.
 

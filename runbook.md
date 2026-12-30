@@ -47,7 +47,7 @@ changes can be made later without re-deriving the reasoning. How to write entrie
 - [ ] Owner: work through `integration/ROLLOUT.md` (rewritten 2026-10-14 for the rebuilt fleet): the deploy and the drills are the owner's. Brought up to date 2026-12-24 for the new fleet layout; it needs a new perch release first, step B0 (2026-12-24 entry)
 - [ ] Owner: review the UI rework (2026-12-24 UI entry, ADR 0013): cool neutrals, Fira fonts, no serif or coral
 - [x] Owner: review the cat tree redesign (2026-12-29 entry, ADR 0014): merged 2026-12-30 (#24, `26f1018`)
-- [ ] Owner: merge the 0.3.0 pull request, then push tag `v0.3.0` (2026-12-30 entry)
+- [x] Owner: merge the 0.3.0 pull request, then push tag `v0.3.0` (2026-12-30 entry): #25 merged, tag on `06e5b54`
 
 ---
 
@@ -67,9 +67,10 @@ name the pages where vitals and the tunnel are now. README.md keeps naming 0.2.1
 full pytest suite and `ruff check .` pass. Outside `perch/windowsill/`, no code differs from `v0.2.1`.
 
 **Not done / next.**
-- [ ] Owner: merge this, then push tag `v0.3.0` on `main`; the release run publishes the image and the notes
+- [x] Owner: merge this, then push tag `v0.3.0` on `main`: done 2026-12-30, release run `52668121645` passed. Image digest
+  `sha256:8b4f7ba8fc5aa294c90c616eaa7264f30366c376701404cd09f1811bd9ed2f73`
 - [ ] Owner: the new image line in the fleet repo (ROLLOUT B0, step 3), then the deploy
-- [ ] Agent, after the release: README.md names 0.3.0
+- [x] Agent, after the release: README.md names 0.3.0
 
 — Claude (Claude Code, cloud session, claude-opus-5-6), for the owner
 
